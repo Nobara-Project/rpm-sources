@@ -1,0 +1,233 @@
+From: Tessel <noreply@nobaraproject.org>
+Subject: [PATCH] xwayland: start Xwayland with an Xauthority file
+
+Xwayland was started without -auth, so there was no cookie file and nothing
+for XAUTHORITY to name. Programs which need one (to hand the display to
+another user or a container, or which simply insist on the variable) had
+nothing to use.
+
+Write a file with a random MIT-MAGIC-COOKIE-1 into XDG_RUNTIME_DIR when the
+display is opened, pass it with -auth, and expose its path as
+wlr_xwayland_server.xauthority. The file lasts as long as the display number,
+so a lazily restarted Xwayland accepts the same cookie, and is removed with
+the display sockets. It holds a FamilyLocal entry for the hostname and a
+FamilyWild one, which still matches after the hostname changes.
+
+With a cookie file Xwayland stops accepting the local user by default. The
+window manager adds that rule back (si:localuser), so programs started
+without XAUTHORITY keep connecting as they did.
+---
+diff --git a/include/wlr/xwayland/server.h b/include/wlr/xwayland/server.h
+index b699b8f..3a26333 100644
+--- a/include/wlr/xwayland/server.h
++++ b/include/wlr/xwayland/server.h
+@@ -35,6 +35,12 @@ struct wlr_xwayland_server {
+ 
+ 	int display;
+ 	char display_name[16];
++	/**
++	 * Path of the Xauthority file Xwayland checks clients against, for
++	 * XAUTHORITY; empty when the file could not be written (Xwayland then
++	 * runs without one).
++	 */
++	char xauthority[128];
+ 	int x_fd[2];
+ 	struct wl_event_source *x_fd_read_event[2];
+ 	struct wlr_xwayland_server_options options;
+diff --git a/xwayland/server.c b/xwayland/server.c
+index 8401c9e..6f07469 100644
+--- a/xwayland/server.c
++++ b/xwayland/server.c
+@@ -6,6 +6,8 @@
+ #include <stdlib.h>
+ #include <stdlib.h>
+ #include <stdnoreturn.h>
++#include <stdint.h>
++#include <string.h>
+ #include <sys/socket.h>
+ #include <sys/types.h>
+ #include <sys/wait.h>
+@@ -74,6 +76,11 @@ noreturn static void exec_xwayland(struct wlr_xwayland_server *server,
+ 	argv[i++] = "-displayfd";
+ 	argv[i++] = displayfd;
+ 
++	if (server->xauthority[0] != '\0') {
++		argv[i++] = "-auth";
++		argv[i++] = server->xauthority;
++	}
++
+ 	char wmfd[16];
+ 	if (server->options.enable_wm) {
+ 		snprintf(wmfd, sizeof(wmfd), "%d", server->wm_fd[1]);
+@@ -171,6 +178,91 @@ static void server_finish_process(struct wlr_xwayland_server *server) {
+ 	 */
+ }
+ 
++static bool xauthority_write_field(FILE *file, const void *data, size_t len) {
++	uint8_t size[2] = { (len >> 8) & 0xff, len & 0xff };
++	return fwrite(size, 1, sizeof(size), file) == sizeof(size) &&
++		fwrite(data, 1, len, file) == len;
++}
++
++static bool xauthority_write_entry(FILE *file, uint16_t family,
++		const char *address, const char *number,
++		const uint8_t *cookie, size_t cookie_len) {
++	static const char name[] = "MIT-MAGIC-COOKIE-1";
++	uint8_t family_bytes[2] = { (family >> 8) & 0xff, family & 0xff };
++	return fwrite(family_bytes, 1, sizeof(family_bytes), file) == sizeof(family_bytes) &&
++		xauthority_write_field(file, address, strlen(address)) &&
++		xauthority_write_field(file, number, strlen(number)) &&
++		xauthority_write_field(file, name, strlen(name)) &&
++		xauthority_write_field(file, cookie, cookie_len);
++}
++
++/**
++ * Write an Xauthority file with a fresh cookie for this display. It lasts as
++ * long as the display number, so a restarted (lazy) Xwayland keeps accepting
++ * the clients which already hold it. Without XDG_RUNTIME_DIR, or on any
++ * failure, Xwayland runs without one as before.
++ */
++static void server_create_xauthority(struct wlr_xwayland_server *server) {
++	server->xauthority[0] = '\0';
++
++	const char *runtime_dir = getenv("XDG_RUNTIME_DIR");
++	if (runtime_dir == NULL || runtime_dir[0] != '/') {
++		wlr_log(WLR_INFO, "XDG_RUNTIME_DIR is not set, starting Xwayland without an Xauthority file");
++		return;
++	}
++
++	uint8_t cookie[16];
++	int random_fd = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
++	ssize_t random_len = random_fd < 0 ? -1 : read(random_fd, cookie, sizeof(cookie));
++	safe_close(random_fd);
++	if (random_len != (ssize_t)sizeof(cookie)) {
++		wlr_log(WLR_ERROR, "Failed to generate an Xauthority cookie");
++		return;
++	}
++
++	char path[sizeof(server->xauthority)];
++	int len = snprintf(path, sizeof(path), "%s/.wlroots-Xwaylandauth.XXXXXX", runtime_dir);
++	if (len < 0 || (size_t)len >= sizeof(path)) {
++		wlr_log(WLR_ERROR, "XDG_RUNTIME_DIR is too long for an Xauthority file");
++		return;
++	}
++	int fd = mkstemp(path);
++	if (fd < 0) {
++		wlr_log_errno(WLR_ERROR, "Failed to create an Xauthority file");
++		return;
++	}
++	set_cloexec(fd, true);
++	FILE *file = fdopen(fd, "w");
++	if (file == NULL) {
++		wlr_log_errno(WLR_ERROR, "Failed to open the Xauthority file");
++		close(fd);
++		unlink(path);
++		return;
++	}
++
++	char hostname[256] = {0};
++	if (gethostname(hostname, sizeof(hostname) - 1) != 0) {
++		hostname[0] = '\0';
++	}
++	char number[16];
++	snprintf(number, sizeof(number), "%d", server->display);
++
++	// FamilyLocal for this host, and FamilyWild so the cookie is still found
++	// after the hostname changes or from a container with another hostname
++	bool ok = xauthority_write_entry(file, 256, hostname, number, cookie, sizeof(cookie)) &&
++		xauthority_write_entry(file, 65535, hostname, number, cookie, sizeof(cookie));
++	if (fclose(file) != 0) {
++		ok = false;
++	}
++	if (!ok) {
++		wlr_log(WLR_ERROR, "Failed to write the Xauthority file");
++		unlink(path);
++		return;
++	}
++
++	memcpy(server->xauthority, path, (size_t)len + 1);
++}
++
+ static void server_finish_display(struct wlr_xwayland_server *server) {
+ 	if (!server) {
+ 		return;
+@@ -188,6 +280,10 @@ static void server_finish_display(struct wlr_xwayland_server *server) {
+ 	server->x_fd[0] = server->x_fd[1] = -1;
+ 
+ 	unlink_display_sockets(server->display);
++	if (server->xauthority[0] != '\0') {
++		unlink(server->xauthority);
++		server->xauthority[0] = '\0';
++	}
+ 	server->display = -1;
+ 	server->display_name[0] = '\0';
+ }
+@@ -318,6 +414,7 @@ static bool server_start_display(struct wlr_xwayland_server *server,
+ 
+ 	snprintf(server->display_name, sizeof(server->display_name),
+ 		":%d", server->display);
++	server_create_xauthority(server);
+ 	return true;
+ }
+ 
+diff --git a/xwayland/xwm.c b/xwayland/xwm.c
+index d25dfa1..19551ba 100644
+--- a/xwayland/xwm.c
++++ b/xwayland/xwm.c
+@@ -1,7 +1,9 @@
+ #include <assert.h>
+ #include <drm_fourcc.h>
+ #include <poll.h>
++#include <pwd.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <unistd.h>
+ #include <wlr/types/wlr_buffer.h>
+ #include <wlr/types/wlr_compositor.h>
+@@ -2588,6 +2590,37 @@ void xwm_set_cursor(struct wlr_xwm *xwm, struct wlr_buffer *buffer,
+ 	xwm_schedule_flush(xwm);
+ }
+ 
++/**
++ * Started with an Xauthority file, Xwayland only accepts clients which send
++ * its cookie. Keep accepting the session's own user without one, as it does
++ * when started without a file: programs which lost XAUTHORITY, or were
++ * started before it was set, still connect.
++ */
++static void xwm_allow_local_user(struct wlr_xwm *xwm) {
++	if (xwm->xwayland->server == NULL ||
++			xwm->xwayland->server->xauthority[0] == '\0') {
++		return;
++	}
++	struct passwd *passwd = getpwuid(getuid());
++	if (passwd == NULL || passwd->pw_name == NULL) {
++		wlr_log(WLR_ERROR, "Could not find the user name to allow on Xwayland");
++		return;
++	}
++	// Server-interpreted address: type, NUL, value
++	static const char type[] = "localuser";
++	size_t name_len = strlen(passwd->pw_name);
++	size_t len = sizeof(type) + name_len;
++	uint8_t *address = malloc(len);
++	if (address == NULL) {
++		return;
++	}
++	memcpy(address, type, sizeof(type));
++	memcpy(address + sizeof(type), passwd->pw_name, name_len);
++	xcb_change_hosts(xwm->xcb_conn, XCB_HOST_MODE_INSERT,
++		XCB_FAMILY_SERVER_INTERPRETED, len, address);
++	free(address);
++}
++
+ struct wlr_xwm *xwm_create(struct wlr_xwayland *xwayland, int wm_fd) {
+ 	struct wlr_xwm *xwm = calloc(1, sizeof(*xwm));
+ 	if (xwm == NULL) {
+@@ -2629,6 +2662,8 @@ struct wlr_xwm *xwm_create(struct wlr_xwayland *xwayland, int wm_fd) {
+ 		xcb_setup_roots_iterator(xcb_get_setup(xwm->xcb_conn));
+ 	xwm->screen = screen_iterator.data;
+ 
++	xwm_allow_local_user(xwm);
++
+ 	struct wl_event_loop *event_loop =
+ 		wl_display_get_event_loop(xwayland->wl_display);
+ 	xwm->event_source = wl_event_loop_add_fd(event_loop, wm_fd,

@@ -4,7 +4,7 @@
 Name:           labwc
 Version:        0.20.2
 %forgemeta
-Release:        31%{?dist}
+Release:        32%{?dist}
 Summary:        A Wayland window-stacking compositor
 
 License:        GPL-2.0-only AND MIT
@@ -18,6 +18,7 @@ Source5:        wlroots-0.20.2-xwayland-clipboard-focus.patch
 Source6:        wlroots-0.20.2-scene-corner-clip.patch
 Source7:        wlroots-0.20.2-prefer-vulkan-renderer.patch
 Source8:        wlroots-0.20.2-toplevel-icon-keep-replaced-buffers.patch
+Source9:        wlroots-0.20.2-xwayland-xauthority.patch
 Patch:          0001-add-per-output-hdr-overrides.patch
 Patch:          0002-allow-moving-fullscreen-views-between-outputs.patch
 Patch:          0003-defer-live-hdr-changes-to-next-frame.patch
@@ -40,6 +41,7 @@ Patch:          0019-add-per-output-adaptive-sync-modes.patch
 Patch:          0020-add-per-output-snap-regions.patch
 Patch:          0021-report-window-places-and-add-place-on-output.patch
 Patch:          0022-add-touchpad-gesture-bindings.patch
+Patch:          0023-set-xauthority-for-xwayland.patch
 
 BuildRequires:  gcc
 BuildRequires:  meson >= 0.59.0
@@ -165,6 +167,7 @@ mv subprojects/wlroots-0.20.2 subprojects/wlroots
 %{__patch} -d subprojects/wlroots -p1 < %{SOURCE6}
 %{__patch} -d subprojects/wlroots -p1 < %{SOURCE7}
 %{__patch} -d subprojects/wlroots -p1 < %{SOURCE8}
+%{__patch} -d subprojects/wlroots -p1 < %{SOURCE9}
 cp subprojects/wlroots/LICENSE WLROOTS-LICENSE
 
 
@@ -213,6 +216,10 @@ cp subprojects/wlroots/LICENSE WLROOTS-LICENSE
 %{_userunitdir}/labwc-session.target
 
 %changelog
+* Tue Nov 24 2026 Nobara Project - 0.20.2-32
+- Xwayland gets an Xauthority file and the session an XAUTHORITY variable pointing at it (in $XDG_RUNTIME_DIR, removed at exit); it is imported into the D-Bus and systemd environments together with DISPLAY
+- Programs of the session's own user still connect without the cookie, as before
+
 * Wed Nov 18 2026 Nobara Project - 0.20.2-31
 - Add touchpad gesture bindings: three- to five-finger swipes and two- to five-finger pinches can run actions from a new <touchpad><gesture> section of rc.xml; bound gestures are no longer passed to the application, unbound ones still are
 - Run labwc's unit tests during the build
