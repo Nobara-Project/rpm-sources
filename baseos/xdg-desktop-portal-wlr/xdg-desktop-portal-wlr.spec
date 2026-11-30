@@ -1,6 +1,6 @@
 Name:           xdg-desktop-portal-wlr
 Version:        0.8.4
-Release:        5%{?dist}
+Release:        6%{?dist}
 Summary:        xdg-desktop-portal backend for wlroots
 
 License:        MIT
@@ -12,18 +12,6 @@ Source2:        https://emersion.fr/.well-known/openpgpkey/hu/dj3498u4hyyarh35rk
 # Can be loaded by setting XDG_CURRENT_DESKTOP=<compositor>:wlroots
 Source3:        wlroots-portals.conf
 
-# Preserve the selected monitor's Wayland image description in PipeWire
-Patch0:         0001-screencast-publish-Wayland-output-colorimetry.patch
-# Implement the RemoteDesktop portal with wlroots virtual pointer/keyboard
-Patch1:         0002-remotedesktop-implement-RemoteDesktop-portal.patch
-# Tell the chooser which ScreenCast session it is selecting for
-Patch2:         0003-screencast-chooser-session-context.patch
-# Offer converted 8-bit shm frames when the compositor captures in 10 bits
-# (HDR), and survive a stream that fails to negotiate
-Patch3:         0004-screencast-convert-10-bit-shm-frames-to-8-bit.patch
-# Do not deliver an unwritten, mistimed buffer when the consumer pauses the
-# stream while a capture is in flight (GStreamer does while starting up)
-Patch4:         0005-screencast-abandon-the-capture-when-the-stream-pauses.patch
 
 BuildRequires:  gcc
 BuildRequires:  gnupg2
@@ -41,7 +29,6 @@ BuildRequires:  pkgconfig(systemd)
 BuildRequires:  pkgconfig(wayland-client)
 BuildRequires:  pkgconfig(wayland-protocols) >= 1.47
 BuildRequires:  pkgconfig(wayland-scanner)
-BuildRequires:  pkgconfig(xkbcommon) >= 1.0.0
 
 Requires:       dbus
 # required for Screenshot portal implementation
@@ -57,8 +44,8 @@ Supplements:    (sway and (flatpak or snapd))
 
 %description
 %{summary}.
-This project adds support for the screenshot, screencast, and remote-desktop
-xdg-desktop-portal interfaces for wlroots based compositors.
+This project seeks to add support for the screenshot, screencast, and possibly
+remote-desktop xdg-desktop-portal interfaces for wlroots based compositors.
 
 
 %prep
@@ -70,10 +57,6 @@ xdg-desktop-portal interfaces for wlroots based compositors.
 %meson \
     -Dsd-bus-provider=libsystemd
 %meson_build
-
-
-%check
-%meson_test
 
 
 %install
@@ -101,6 +84,10 @@ install -D -pv -m644 %{SOURCE3} \
 
 
 %changelog
+* Sun Nov 29 2026 Nobara Project <nobara@protonmail.com> - 0.8.4-6
+- Back to upstream xdg-desktop-portal-wlr 0.8.4: no Nobara patches
+- The Tessel desktop's portal changes (output colorimetry, RemoteDesktop, chooser session context, 8-bit frames for 10-bit outputs) now live in the separate xdg-desktop-portal-tessel package, which installs beside this one
+
 * Fri Nov 13 2026 Nobara Project <nobara@protonmail.com> - 0.8.4-5
 - Offer 8-bit shm frames, converted (and on HDR outputs tone mapped to SDR),
   when the compositor only captures in 10 bits, so that consumers without

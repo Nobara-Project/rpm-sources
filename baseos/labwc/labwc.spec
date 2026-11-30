@@ -4,53 +4,20 @@
 Name:           labwc
 Version:        0.20.2
 %forgemeta
-Release:        32%{?dist}
+Release:        33%{?dist}
 Summary:        A Wayland window-stacking compositor
 
-License:        GPL-2.0-only AND MIT
+License:        GPL-2.0-only
 URL:            %{forgeurl}
-Source0:        %{forgesource}
-Source1:        https://gitlab.freedesktop.org/wlroots/wlroots/-/archive/0.20.2/wlroots-0.20.2.tar.gz
-Source2:        wlroots-0.20.2-background-blur.patch
-Source3:        wlroots-0.20.2-color-management.patch
-Source4:        wlroots-0.20.2-xwayland-associate.patch
-Source5:        wlroots-0.20.2-xwayland-clipboard-focus.patch
-Source6:        wlroots-0.20.2-scene-corner-clip.patch
-Source7:        wlroots-0.20.2-prefer-vulkan-renderer.patch
-Source8:        wlroots-0.20.2-toplevel-icon-keep-replaced-buffers.patch
-Source9:        wlroots-0.20.2-xwayland-xauthority.patch
-Patch:          0001-add-per-output-hdr-overrides.patch
-Patch:          0002-allow-moving-fullscreen-views-between-outputs.patch
-Patch:          0003-defer-live-hdr-changes-to-next-frame.patch
-Patch:          0004-snap-fullscreen-alt-drags-between-outputs.patch
-Patch:          0005-modeset-and-roll-back-live-hdr-changes.patch
-Patch:          0006-add-opt-in-background-blur.patch
-Patch:          0007-add-opt-in-native-tiling.patch
-Patch:          0008-add-color-management.patch
-Patch:          0009-bound-tiles-and-park-windows.patch
-Patch:          0010-avoid-redundant-output-modesets.patch
-Patch:          0011-query-capture-window-output.patch
-Patch:          0012-preserve-xwayland-fullscreen-output.patch
-Patch:          0013-add-csd-shadows-offset-and-titlebar-highlight.patch
-Patch:          0014-add-opt-in-rounded-window-content.patch
-Patch:          0015-add-keyboard-shortcuts-inhibit.patch
-Patch:          0016-tile-into-a-grid-and-resize-tiles-live.patch
-Patch:          0017-remove-the-shortcuts-inhibit-listener-at-shutdown.patch
-Patch:          0018-survive-a-client-decorated-window-destroyed-in-its-tile.patch
-Patch:          0019-add-per-output-adaptive-sync-modes.patch
-Patch:          0020-add-per-output-snap-regions.patch
-Patch:          0021-report-window-places-and-add-place-on-output.patch
-Patch:          0022-add-touchpad-gesture-bindings.patch
-Patch:          0023-set-xauthority-for-xwayland.patch
+Source:         %{forgesource}
 
 BuildRequires:  gcc
 BuildRequires:  meson >= 0.59.0
 BuildRequires:  cmake
 
 BuildRequires:  pkgconfig(cairo)
-BuildRequires:  pkgconfig(cmocka)
 BuildRequires:  pkgconfig(glib-2.0)
-BuildRequires:  pkgconfig(libdrm) >= 2.4.129
+BuildRequires:  pkgconfig(libdrm)
 BuildRequires:  pkgconfig(libinput) >= 1.26
 BuildRequires:  pkgconfig(libpng)
 BuildRequires:  pkgconfig(librsvg-2.0) >= 2.46
@@ -59,42 +26,17 @@ BuildRequires:  pkgconfig(libsfdo-desktop) >= 0.1.3
 BuildRequires:  pkgconfig(libsfdo-icon) >= 0.1.3
 BuildRequires:  pkgconfig(libxml-2.0)
 BuildRequires:  pkgconfig(pangocairo)
-BuildRequires:  pkgconfig(pixman-1) >= 0.43.0
+BuildRequires:  pkgconfig(pixman-1)
 BuildRequires:  pkgconfig(scdoc)
 BuildRequires:  pkgconfig(systemd)
-BuildRequires:  pkgconfig(wayland-protocols) >= 1.47
-BuildRequires:  pkgconfig(wayland-server) >= 1.24.0
-# Private static wlroots: scene blur needs render hooks unavailable in the ABI.
-# Keep the system wlroots package and all its headers/libraries untouched.
-BuildRequires:  glslang
-BuildRequires:  hwdata-devel
-BuildRequires:  pkgconfig(egl)
-BuildRequires:  pkgconfig(gbm)
-BuildRequires:  pkgconfig(glesv2)
-BuildRequires:  pkgconfig(vulkan) >= 1.2.182
-BuildRequires:  pkgconfig(lcms2)
-BuildRequires:  pkgconfig(libudev)
-BuildRequires:  pkgconfig(libseat) >= 0.2.0
-BuildRequires:  pkgconfig(libdisplay-info) >= 0.2.0
-BuildRequires:  pkgconfig(libliftoff) >= 0.4.0
-BuildRequires:  pkgconfig(wayland-client) >= 1.24.0
-BuildRequires:  pkgconfig(xcb-composite)
-BuildRequires:  pkgconfig(xcb-dri3)
-BuildRequires:  pkgconfig(xcb-errors)
-BuildRequires:  pkgconfig(xcb-present)
-BuildRequires:  pkgconfig(xcb-render)
-BuildRequires:  pkgconfig(xcb-renderutil)
-BuildRequires:  pkgconfig(xcb-res)
-BuildRequires:  pkgconfig(xcb-shm)
-BuildRequires:  pkgconfig(xcb-xfixes)
-BuildRequires:  pkgconfig(xcb-xinput)
+BuildRequires:  pkgconfig(wayland-protocols) >= 1.39
+BuildRequires:  pkgconfig(wayland-server) >= 1.22.90
+BuildRequires:  pkgconfig(wlroots-0.20) >= 0.20.1
 BuildRequires:  pkgconfig(xcb)
 BuildRequires:  pkgconfig(xcb-ewmh)
 BuildRequires:  pkgconfig(xcb-icccm)
-BuildRequires:  pkgconfig(xkbcommon) >= 1.8.0
+BuildRequires:  pkgconfig(xkbcommon)
 BuildRequires:  pkgconfig(xwayland) >= 21.1.9
-
-Provides:       bundled(wlroots) = 0.20.2
 
 Requires:       mesa-dri-drivers
 Requires:       xdg-desktop-portal-wlr
@@ -158,40 +100,13 @@ standalone environment.
 
 %prep
 %forgeautosetup -p1
-%{__tar} -xf %{SOURCE1} -C subprojects
-mv subprojects/wlroots-0.20.2 subprojects/wlroots
-%{__patch} -d subprojects/wlroots -p1 < %{SOURCE2}
-%{__patch} -d subprojects/wlroots -p1 < %{SOURCE3}
-%{__patch} -d subprojects/wlroots -p1 < %{SOURCE4}
-%{__patch} -d subprojects/wlroots -p1 < %{SOURCE5}
-%{__patch} -d subprojects/wlroots -p1 < %{SOURCE6}
-%{__patch} -d subprojects/wlroots -p1 < %{SOURCE7}
-%{__patch} -d subprojects/wlroots -p1 < %{SOURCE8}
-%{__patch} -d subprojects/wlroots -p1 < %{SOURCE9}
-cp subprojects/wlroots/LICENSE WLROOTS-LICENSE
 
 
 %build
 %meson \
-    --wrap-mode=nodownload \
-    -Dtest=enabled \
-    --force-fallback-for=wlroots-0.20 \
     -Dxwayland=enabled \
-    -Dwlroots:default_library=static \
-    -Dwlroots:install=false \
-    -Dwlroots:examples=false \
-    -Dwlroots:background-blur-tests=true \
-    -Dwlroots:xwayland-tests=true \
-    -Dwlroots:renderers=gles2,vulkan \
-    -Dwlroots:backends=drm,libinput,x11 \
-    -Dwlroots:allocators=gbm,udmabuf \
-    -Dwlroots:color-management=enabled \
     %{nil}
 %meson_build
-
-
-%check
-%meson_test
 
 
 %install
@@ -200,7 +115,7 @@ cp subprojects/wlroots/LICENSE WLROOTS-LICENSE
 
 
 %files -f %{name}.lang
-%license LICENSE WLROOTS-LICENSE
+%license LICENSE
 %doc NEWS.md
 %{_bindir}/%{name}
 %{_bindir}/lab-sensible-terminal
@@ -216,6 +131,10 @@ cp subprojects/wlroots/LICENSE WLROOTS-LICENSE
 %{_userunitdir}/labwc-session.target
 
 %changelog
+* Sun Nov 29 2026 Nobara Project - 0.20.2-33
+- Back to upstream labwc 0.20.2: no Nobara patches, built against the system wlroots
+- The Tessel desktop's compositor changes (tiling, blur, HDR and color management, per-output adaptive sync and snap regions, window places, touchpad gestures) now live in the separate tessel-wc package, which installs beside labwc
+
 * Tue Nov 24 2026 Nobara Project - 0.20.2-32
 - Xwayland gets an Xauthority file and the session an XAUTHORITY variable pointing at it (in $XDG_RUNTIME_DIR, removed at exit); it is imported into the D-Bus and systemd environments together with DISPLAY
 - Programs of the session's own user still connect without the cookie, as before
