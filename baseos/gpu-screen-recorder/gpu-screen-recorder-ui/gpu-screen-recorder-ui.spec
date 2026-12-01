@@ -64,12 +64,17 @@ rm -rf %{_buildroot}%{_datadir}/gsr-ui/fonts
 
 %files
 %license LICENSE
+%license %{_datadir}/licenses/gpu-screen-recorder-ui/LICENSE-*
 %doc README.md
 %caps(cap_setuid=ep) %{_bindir}/gsr-global-hotkeys
-%{_bindir}/gsr-*
+%{_bindir}/gsr-game-tracker
+%{_bindir}/gsr-ui
+%{_bindir}/gsr-ui-cli
+%{_bindir}/gsr-wayland-bridge
 %{_datadir}/applications/gpu-screen-recorder.desktop
 %{_datadir}/icons/hicolor/*/apps/gpu-screen-recorder.png
 %{_datadir}/gsr-ui
+%{_libexecdir}/gsr-ui/
 %{_mandir}/man1/gsr-ui*.1*
 
 %changelog

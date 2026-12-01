@@ -56,6 +56,7 @@ setcap cap_sys_admin+ep %{_bindir}/gsr-kms-server
 
 %files
 %license LICENSE
+%license %{_datadir}/licenses/%{name}/LICENSE-*
 %doc README.md
 %{_bindir}/%{name}
 %{_bindir}/gsr-cli

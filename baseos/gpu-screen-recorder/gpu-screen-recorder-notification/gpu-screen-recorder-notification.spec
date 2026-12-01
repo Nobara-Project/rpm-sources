@@ -47,6 +47,7 @@ rm -rf %{_buildroot}%{_datadir}/gsr-notify/fonts
 
 %files
 %license LICENSE
+%license %{_datadir}/licenses/%{name}/LICENSE-*
 %doc README.md
 %{_bindir}/gsr*
 %{_datadir}/gsr-notify
