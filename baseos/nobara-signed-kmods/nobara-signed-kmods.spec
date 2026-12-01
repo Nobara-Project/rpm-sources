@@ -27,7 +27,7 @@
 # Build flags come from the kernel, not rpm (rpm's LDFLAGS break the NVIDIA link)
 %undefine _auto_set_build_flags
 
-%global kernels_mainline 7.3.6-200.eac.nobara%{?dist}.%{_target_cpu}
+%global kernels_mainline 7.3.7-200.eac.nobara%{?dist}.%{_target_cpu}
 %global kernels_lts      6.18.60-204.lts.eac.nobara%{?dist}.%{_target_cpu}
 %if "%{?copr_projectname}" == "linux-nobara-lts"
 %{!?kernels:%global kernels %{kernels_lts}}
@@ -84,7 +84,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        18%{?dist}
+Release:        19%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -342,6 +342,9 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Tue Dec 01 2026 LionHeartP <LionHeartP@proton.me> - 1-19
+- Build for kernel-eac 7.3.7-200
+
 * Mon Nov 23 2026 LionHeartP <LionHeartP@proton.me> - 1-18
 - Build for kernel-eac 7.3.6-200
 

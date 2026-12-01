@@ -6,7 +6,7 @@
 %global _sourcedir %(d="%{_sourcedir}"; [ -f "$d/genconfig.py" ] || d="$d/.."; cd "$d" && pwd)
 %global nobara_eac 1
 # Refuse to build from a kernel.spec this file wasn't generated from
-%global nobara_eac_base_sha256 d828ac625520974da943b3f8ff4479684abb9fc0454eb45a621803133db7edeb
+%global nobara_eac_base_sha256 900e9ca0bc92c07d1d8a6235d6ecc9387ca179ad1895415bad7dd81de886ba6e
 %if "%(f="%{_sourcedir}/kernel.spec"; [ -f "$f" ] && sha256sum "$f" | cut -c1-64 || echo %{nobara_eac_base_sha256})" != "%{nobara_eac_base_sha256}"
 %{error:../kernel.spec changed since kernel-eac.spec was generated: run ./update-eac-spec.sh}
 %endif
@@ -74,8 +74,8 @@ Name: kernel
 Summary: The Linux Kernel with Cachyos and Nobara Patches
 
 %define _basekver 7.3
-%define _stablekver 6
-%define _PKGBUILD 1
+%define _stablekver 7
+%define _PKGBUILD 2
 %define _rcver rc7
 %define _tarkver %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
@@ -1278,6 +1278,9 @@ fi
 %files
 
 %changelog
+* Tue Dec 01 2026 LionHeartP <LionHeartP@proton.me> - 7.3.7-200
+- Update to 7.3.7
+
 * Mon Nov 23 2026 LionHeartP <LionHeartP@proton.me> - 7.3.6-200
 - Update to 7.3.6
 
