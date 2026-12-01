@@ -61,7 +61,7 @@ Name: kernel
 Summary: The Linux Kernel with Cachyos and Nobara Patches
 
 %define _basekver 7.3
-%define _stablekver 6
+%define _stablekver 7
 %define _PKGBUILD 1
 %define _rcver rc7
 %define _tarkver %{_basekver}.%{_stablekver}
@@ -1265,6 +1265,9 @@ fi
 %files
 
 %changelog
+* Tue Dec 01 2026 LionHeartP <LionHeartP@proton.me> - 7.3.7-200
+- Update to 7.3.7
+
 * Mon Nov 23 2026 LionHeartP <LionHeartP@proton.me> - 7.3.6-200
 - Update to 7.3.6
 

@@ -995,15 +995,15 @@ index d29813331603..0aa69d19d986 100644
  MODULE_DESCRIPTION("Bluetooth support for Realtek devices ver " VERSION);
  MODULE_VERSION(VERSION);
 diff --git a/drivers/bluetooth/btusb_main.c b/drivers/bluetooth/btusb_main.c
-index be9889f..308daa2 100644
+index 109013b43956..1d70df790bb1 100644
 --- a/drivers/bluetooth/btusb_main.c
 +++ b/drivers/bluetooth/btusb_main.c
-@@ -423,6 +423,8 @@ static const struct usb_device_id quirks_table[] = {
+@@ -424,6 +424,8 @@ static const struct usb_device_id quirks_table[] = {
  						     BTUSB_WIDEBAND_SPEECH },
  	{ USB_DEVICE(0x2c7c, 0x0132), .driver_info = BTUSB_QCA_WCN6855 |
  						     BTUSB_WIDEBAND_SPEECH },
 +	{ USB_DEVICE(0x2c7c, 0x0137), .driver_info = BTUSB_QCA_WCN6855 |
-+	                                             BTUSB_WIDEBAND_SPEECH },
++						     BTUSB_WIDEBAND_SPEECH },
  
  	/* Broadcom BCM2035 */
  	{ USB_DEVICE(0x0a5c, 0x2009), .driver_info = BTUSB_BCM92035 },
@@ -1844,16 +1844,17 @@ diff --git a/drivers/gpu/drm/amd/display/dc/hwss/dcn32/dcn32_hwseq.c b/drivers/g
 index 51fd2b3fe106..959a153e1f1e 100644
 --- a/drivers/gpu/drm/amd/display/dc/hwss/dcn32/dcn32_hwseq.c
 +++ b/drivers/gpu/drm/amd/display/dc/hwss/dcn32/dcn32_hwseq.c
-@@ -510,10 +510,9 @@ bool dcn32_set_mcm_luts(struct dc *dc, struct dpp *dpp, struct hubp *hubp,
+@@ -506,10 +506,9 @@ bool dcn32_set_mcm_luts(
  		lut_params = &plane_state->cm.shaper_func.pwl;
  	else if (plane_state->cm.shaper_func.type == TF_TYPE_DISTRIBUTED_POINTS) {
  		// TODO: dpp replace
 -		rval = cm3_helper_translate_curve_to_hw_format(plane_state->ctx,
-+		rval = cm_helper_translate_curve_to_hw_format(plane_state->ctx,
- 			&plane_state->cm.shaper_func,
+-			&plane_state->cm.shaper_func,
 -			&dpp->shaper_params,
 -			true);
-+			&dpp->shaper_params, true);
++		rval = cm_helper_translate_curve_to_hw_format(plane_state->ctx,
++						       &plane_state->cm.shaper_func,
++						       &dpp->shaper_params, true);
  		lut_params = rval ? &dpp->shaper_params : NULL;
  	}
  
@@ -16391,11 +16392,11 @@ index 5b99da7028b9..a5fd4ffdb68d 100644
  		}
  
 +		/* During suspend, only wakeable devices can be in acceptlist */
-+		conn_params = hci_conn_params_lookup(hdev,&b->bdaddr,b->bdaddr_type);
++		conn_params = hci_conn_params_lookup(hdev, &params[i].addr, params[i].addr_type);
 +		if (conn_params && hdev->suspended &&
 +		    !(conn_params->flags & HCI_CONN_FLAG_REMOTE_WAKEUP)) {
-+			hci_le_del_accept_list_sync(hdev, &b->bdaddr,
-+						    b->bdaddr_type);
++			hci_le_del_accept_list_sync(hdev, &params[i].addr,
++						    params[i].addr_type);
 +			continue;
 +		}
 +
