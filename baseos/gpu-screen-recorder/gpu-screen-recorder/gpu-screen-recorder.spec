@@ -1,5 +1,5 @@
 Name:           gpu-screen-recorder
-Version:        6.1.7
+Version:        6.2.1
 Release:        1%{dist}
 Summary:        A shadowplay-like screen recorder for Linux. The fastest screen recorder for Linux.
 
@@ -56,6 +56,7 @@ setcap cap_sys_admin+ep %{_bindir}/gsr-kms-server
 
 %files
 %license LICENSE
+%license %{_datadir}/licenses/%{name}/LICENSE-*
 %doc README.md
 %{_bindir}/%{name}
 %{_bindir}/gsr-cli
@@ -69,6 +70,12 @@ setcap cap_sys_admin+ep %{_bindir}/gsr-kms-server
 %{_mandir}/man1/gsr-kms-server.1*
 
 %changelog
+* Tue Dec 01 2026 LionHeartP <LionHeartP@proton.me> - 6.2.1-1
+- Update to 6.2.1
+
+* Sat Nov 28 2026 LionHeartP <LionHeartP@proton.me> - 6.2.0-1
+- Update to 6.2.0
+
 * Tue Nov 03 2026 LionHeartP <LionHeartP@proton.me> - 6.1.7-1
 - Update to 6.1.7
 
