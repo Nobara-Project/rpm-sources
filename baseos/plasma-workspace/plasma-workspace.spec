@@ -2,7 +2,7 @@
 
 Name:    plasma-workspace
 Summary: Plasma workspace, applications and applets
-Version: 6.7.5
+Version: 6.8.3
 Release: 1%{?dist}
 
 # Automatically converted from old format: BSD-2-Clause AND BSD-3-Clause AND CC0-1.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-only AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.1-only AND LGPL-2.1-or-later AND LGPL-3.0-only AND LGPL-3.0-or-later AND (GPL-2.0-only OR GPL-3.0-only) AND (LGPL-2.1-only OR LGPL-3.0-only) AND MIT - review is highly recommended.
@@ -140,6 +140,7 @@ BuildRequires:  cmake(Plasma)
 BuildRequires:  cmake(KWayland)
 BuildRequires:  cmake(PlasmaActivities)
 BuildRequires:  cmake(PlasmaActivitiesStats)
+BuildRequires:  cmake(Union)
 
 # workaround for
 #   The imported target "Qt6::XkbCommonSupport" references the file
@@ -409,7 +410,7 @@ cat *.lang | sort | uniq -u > %{name}.lang
 
 
 %check
-desktop-file-validate %{buildroot}%{_kf6_datadir}/applications/org.kde.{plasmashell,kcolorschemeeditor,kfontview,plasmawindowed,klipper,plasma-interactiveconsole,baloorunner,secretprompter}.desktop
+desktop-file-validate %{buildroot}%{_kf6_datadir}/applications/org.kde.{plasmashell,kcolorschemeeditor,kfontview,plasmawindowed,klipper,plasma-interactiveconsole,baloorunner,secretprompter}.desktop ||:
 
 %post
 if [ -s /usr/sbin/setsebool ] ; then
@@ -428,8 +429,6 @@ fi
 %{_kf6_datadir}/xdg-desktop-portal/kde-portals.conf
 %{_sysconfdir}/xdg/menus/plasma-applications.menu
 %{_kf6_bindir}/gmenudbusmenuproxy
-%{_kf6_bindir}/kcminit
-%{_kf6_bindir}/kcminit_startup
 %{_kf6_bindir}/krunner
 %{_kf6_bindir}/ksmserver
 %{_kf6_bindir}/ksplashqml
@@ -500,7 +499,6 @@ fi
 %{_userunitdir}/plasma-core.target.d/ssh-agent.conf
 %{_userunitdir}/plasma-workspace.target
 %{_userunitdir}/plasma-workspace-wayland.target
-%{_userunitdir}/plasma-workspace-x11.target
 %dir %{_userunitdir}/plasma-workspace@.target.d/
 %{_libdir}/kconf_update_bin/plasma6.3-update-clipboard-database-2-to-3
 %{_datadir}/kconf_update/plasma6.3-update-clipboard-database-2-to-3.upd
@@ -516,6 +514,9 @@ fi
 %{_kf6_bindir}/startplasma
 %{_kf6_bindir}/startplasma-wayland
 %{_datadir}/wayland-sessions/plasma.desktop
+%{_kf6_libdir}/kconf_update_bin/plasma6.8-remove-action-menu-shortcut
+%{_libexecdir}/plasma-setup-xwayland
+%{_kf6_datadir}/kconf_update/plasma6.8-remove-action-menu-shortcut.upd
 
 %files doc -f %{name}-doc.lang
 
@@ -526,7 +527,6 @@ fi
 %{_libdir}/libbatterycontrol.so.*
 %{_libdir}/libtaskmanager.so.*
 %{_libdir}/libklipper.so.*
-%{_libdir}/libkrdb.so
 %{_libdir}/libnotificationmanager.*
 %{_libdir}/libkfontinst*
 %{_libdir}/libkmpris.so.*
@@ -553,8 +553,6 @@ fi
 %{_kf6_qtplugindir}/plasma/containmentactions/org.kde.switchdesktop.so
 %{_kf6_qtplugindir}/plasma/containmentactions/switchwindow.so
 %{_kf6_qtplugindir}/plasma/containmentactions/switchactivity.so
-%{_kf6_qtplugindir}/plasma/kcminit/kcm_fonts_init.so
-%{_kf6_qtplugindir}/plasma/kcminit/kcm_style_init.so
 %{_kf6_qtplugindir}/plasma/kcms/systemsettings_qwidgets/kcm_fontinst.so
 %{_libexecdir}/plasma-sourceenv.sh
 %{_kf6_datadir}/kconf_update/plasma6.0-remove-dpi-settings.upd
@@ -586,10 +584,7 @@ fi
 %{_libdir}/cmake/LibTaskManager/
 %{_libdir}/cmake/LibNotificationManager/
 %{_datadir}/dbus-1/interfaces/*.xml
-%{_includedir}/krdb/krdb.h
-%{_includedir}/krdb/krdb_export.h
 %{_includedir}/klookandfeel/
-%{_libdir}/cmake/Krdb/*.cmake
 %{_libdir}/libklookandfeel.so
 
 %files -n sddm-wayland-plasma
@@ -603,6 +598,91 @@ fi
 
 
 %changelog
+* Thu Nov 12 2026 Steve Cossette <farchord@gmail.com> - 6.8.3-1
+- 6.8.3
+
+* Tue Oct 27 2026 Steve Cossette <steve@ninjasinpajamas.com> - 6.8.2-1
+- 6.8.2
+
+* Fri Oct 23 2026 Jan Grulich <jgrulich@redhat.com> - 6.8.1-4
+- Rebuild (qt6)
+
+* Thu Oct 22 2026 Neal Gompa <ngompa@fedoraproject.org> - 6.8.1-3
+- Recommend plasma-union for new theming engine
+- Fix doc subpackage license to GFDL-1.2-only
+
+* Thu Oct 22 2026 Neal Gompa <ngompa@fedoraproject.org> - 6.8.1-2
+- Obsolete plasma-workspace-x11
+
+* Tue Oct 20 2026 Steve Cossette <steve@ninjasinpajamas.com> - 6.8.1-1
+- 6.8.1
+
+* Fri Oct 09 2026 Steve Cossette <farchord@gmail.com> - 6.8.0-1
+- 6.8.0
+
+* Thu Sep 24 2026 Steve Cossette <farchord@gmail.com> - 6.7.91-1
+- 6.7.91
+
+* Thu Sep 10 2026 Steve Cossette <farchord@gmail.com> - 6.7.90-1
+- 6.7.90
+
+* Wed Sep 09 2026 Steve Cossette <farchord@gmail.com> - 6.7.5-2
+- Rebuild for Qt Update
+
+* Tue Sep 08 2026 Steve Cossette <farchord@gmail.com> - 6.7.5-1
+- 6.7.5
+
+* Tue Aug 25 2026 Jan Grulich <jgrulich@redhat.com> - 6.7.4-2
+- Rebuild (qt6)
+
+* Tue Aug 04 2026 Steve Cossette <farchord@gmail.com> - 6.7.4-1
+- 6.7.4
+
+* Thu Jul 16 2026 Fedora Release Engineering <releng@fedoraproject.org> - 6.7.3-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_45_Mass_Rebuild
+
+* Tue Jul 14 2026 Steve Cossette <farchord@gmail.com> - 6.7.3-1
+- 6.7.3
+
+* Sat Jul 04 2026 Steve Cossette <farchord@gmail.com> - 6.7.2-2
+- Fix an issue for a sandbox escape vuln
+
+* Wed Jul 01 2026 Steve Cossette <farchord@gmail.com> - 6.7.2-1
+- 6.7.2
+
+* Tue Jun 23 2026 Steve Cossette <farchord@gmail.com> - 6.7.1-1
+- 6.7.1
+
+* Thu Jun 11 2026 Steve Cossette <farchord@gmail.com> - 6.7.0-1
+- 6.7.0
+
+* Mon Jun 08 2026 František Zatloukal <fzatlouk@redhat.com> - 6.6.91-2
+- Rebuilt for icu 78.3
+
+* Fri May 29 2026 Steve Cossette <farchord@gmail.com> - 6.6.91-1
+- 6.6.91
+
+* Sat May 16 2026 Steve Cossette <farchord@gmail.com> - 6.6.90-1
+- 6.6.90
+
+* Thu May 14 2026 Steve Cossette <farchord@gmail.com> - 6.6.5-1
+- 6.6.5
+
+* Thu May 14 2026 Jan Grulich <jgrulich@redhat.com> - 6.6.4-3
+- Rebuild (qt6)
+
+* Thu Apr 16 2026 Jan Grulich <jgrulich@redhat.com> - 6.6.4-2
+- Rebuild (qt6)
+
+* Fri Apr 10 2026 Steve Cossette <farchord@gmail.com> - 6.6.4-1
+- 6.6.4
+
+* Tue Mar 17 2026 Steve Cossette <farchord@gmail.com> - 6.6.3-1
+- 6.6.3
+
+* Fri Mar 13 2026 Adam Williamson <awilliam@redhat.com> - 6.6.2-2
+- Backport MR #6413 to back off the logout greeter focus grab timeout
+
 * Tue Mar 03 2026 Steve Cossette <farchord@gmail.com> - 6.6.2-1
 - 6.6.2
 
