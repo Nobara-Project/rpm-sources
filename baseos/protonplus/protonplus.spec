@@ -1,8 +1,8 @@
-%global 	SHA256SUM0 0ade36d494034c7112b9ff5379eade94798dcdcb56847bb8c988a595bc408b26
+%global 	SHA256SUM0 d259e6f5ee04d20bf2adb80a0d1207a9b5dd9b77a1f7bbf8c0042535942f6583
 %define         appid com.vysp3r.ProtonPlus
 
 Name:           protonplus
-Version:        0.5.21
+Version:        0.6.9
 Release:        1%{?dist}
 Summary:        Simple and powerful manager for Wine, Proton, DXVK and VKD3D
 
@@ -14,18 +14,24 @@ Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz
 BuildRequires:  cmake
 BuildRequires:  desktop-file-utils
 BuildRequires:  fdupes
+BuildRequires:  gcc
 BuildRequires:  gettext
 BuildRequires:  git-core
 BuildRequires:  libappstream-glib
 BuildRequires:  meson >= 1.0.0
 BuildRequires:  ninja-build
 BuildRequires:  vala
+BuildRequires:  pkgconfig(cairo)
 BuildRequires:  pkgconfig(gee-0.8)
-BuildRequires:  pkgconfig(gtk4)
+BuildRequires:  pkgconfig(gio-unix-2.0)
+BuildRequires:  pkgconfig(gtk4) >= 4.14
 BuildRequires:  pkgconfig(json-glib-1.0)
 BuildRequires:  pkgconfig(libadwaita-1) >= 1.5.0
 BuildRequires:  pkgconfig(libarchive)
 BuildRequires:  pkgconfig(libsoup-3.0)
+BuildRequires:  pkgconfig(sdl3) >= 3.2.0
+BuildRequires:  pkgconfig(sqlite3)
+BuildRequires:  pkgconfig(yaml-0.1)
 
 # Need for TLS support
 Requires:       glib-networking
@@ -74,6 +80,9 @@ appstream-util validate-relax --nonet \
 
 
 %changelog
+* Sat Nov 28 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.9-1
+- new upstream version v0.6.9
+
 * Wed Jun 24 2026 LionHeartP <LionHeartP@proton.me> - 0.5.21-1
 - new upstream version v0.5.21
 
