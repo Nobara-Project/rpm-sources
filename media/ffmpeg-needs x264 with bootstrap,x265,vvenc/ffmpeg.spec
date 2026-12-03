@@ -90,7 +90,7 @@ ExclusiveArch: armv7hnl
 Summary:        Digital VCR and streaming server
 Name:           ffmpeg%{?flavor}
 Version:        8.1.3
-Release:        1%{?dist}
+Release:        2%{?dist}
 License:        %{ffmpeg_license}
 URL:            https://ffmpeg.org/
 %if 0%{?date}
@@ -105,6 +105,8 @@ Patch0:         ffmpeg-chromium.patch
 # Allow to build with fdk-aac-free
 # See https://bugzilla.redhat.com/show_bug.cgi?id=1501522#c112
 Patch2:         ffmpeg-allow-fdk-aac-free.patch
+# fix build with openapv >= 1.1
+Patch3:         https://code.ffmpeg.org/FFmpeg/FFmpeg/commit/0880196367273612c3113279438b4b999045d123.patch#/ffmpeg-openapv1.1.patch
 Conflicts:      %{name}-free
 Provides:       %{name}-bin = %{version}-%{release}
 Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
@@ -192,7 +194,7 @@ BuildRequires:  libxcb-devel
 BuildRequires:  libxml2-devel
 %{!?_without_lv2:BuildRequires:  lilv-devel lv2-devel}
 %{!?_without_openal:BuildRequires: openal-soft-devel}
-BuildRequires:  openapv-devel
+BuildRequires:  openapv-devel >= 1.1.3
 %if 0%{!?_without_opencl:1}
 %if 0%{?fedora}
 BuildRequires:  opencl-headers OpenCL-ICD-Loader-devel
@@ -543,6 +545,10 @@ cp -pa %{buildroot}%{_libdir}/libavcodec.so.* \
 
 
 %changelog
+* Mon Nov 23 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 8.1.3-2
+- rebuild for openapv 1.1.3
+- fix build with openapv >= 1.1
+
 * Wed Jul 01 2026 Nicolas Chauvet <kwizart@gmail.com> - 8.1.2-2
 - Rework cuda support using clang
 - Explicitely enable nvdec with nvenc
