@@ -1,62 +1,89 @@
-Summary: Configure automatic handling of removable storage media
+Summary: Manage auto-mounting of data drives via udisks2
 Name: nobara-automount
-Version: 1.1
-Release: 14%{?dist}
-License: Public Domain
+Version: 2.0
+Release: 2%{?dist}
+License: MIT
 Group: System Environment/Base
 URL: https://github.com/nobara-project/nobara-core-packages
 Source0: %{URL}/releases/download/1.0/nobara-automount.tar.gz
 
-BuildArch: noarch
-BuildRequires:  python3-devel
-BuildRequires:  make
-BuildRequires: filesystem
-Requires: system-release
-Requires: python
-Requires: python3
-Requires: python3-gobject
-Requires: python3-psutil
-Requires: python3-requests
-Requires: python3-dnf
-Requires: python3-libdnf5
-Requires: python3-packaging
-Requires: python3-dasbus
-Requires: python3-cairo
-Requires: python3-pillow
-Requires: python3-evdev
-Requires: systemd
-Requires: fuse
-Requires: ntfs-3g
-Requires: glib2
-Requires: gtk3
+# 2.0 is a from-scratch Rust rewrite (GTK4/libadwaita front-end over udisks2),
+# so this is no longer a noarch package.
+BuildRequires: cargo
+BuildRequires: rust
+BuildRequires: gcc
+BuildRequires: make
+BuildRequires: pkgconf-pkg-config
+BuildRequires: gtk4-devel
+BuildRequires: libadwaita-devel
+BuildRequires: glib2-devel
+# NOTE: `make build` runs `cargo build --release --locked`, which needs the
+# crates in Cargo.lock. In an offline build environment (mock/koji), provide a
+# `cargo vendor` tree + .cargo/config.toml in the source tarball, or enable
+# network access for the build.
+
+Requires: udisks2
 Requires: gtk4
 Requires: libadwaita
-Requires: adw-gtk3-theme
-Requires: rpm
+Requires: ntfs-3g
+Requires: polkit
 Requires: systemd
 Requires: util-linux
 
 %description
-Configure automatic handling of removable storage media
+Nobara Drive Mount Manager. Configure which data drives are mounted
+automatically at boot. Mounts are persisted as /etc/fstab entries written
+through udisks2, so they coexist with GNOME Disks, KDE and the file managers
+instead of mounting out-of-band. The GUI runs unprivileged; udisks2's own
+polkit rules govern privileged actions.
 
 %prep
 %autosetup -p1 -n nobara-automount
 
-%install
-rm -rf $RPM_BUILD_ROOT
-make all DESTDIR=%{buildroot}
+%build
+make build
 
-install -d $RPM_BUILD_ROOT%{_sysconfdir}/nobara/automount/
-echo '# list of enabled automount partitions' > enabled.conf
-install -m 0755 enabled.conf $RPM_BUILD_ROOT%{_sysconfdir}/nobara/automount/enabled.conf
+%install
+make install DESTDIR=%{buildroot}
+
+%post
+# Migration from the pre-2.0 out-of-band automount mechanism: stop and disable
+# any leftover per-instance units from the old design so they can't double-mount
+# alongside the new fstab entries, and clear dangling enable symlinks.
+if [ -d /run/systemd/system ]; then
+    for unit in $(systemctl list-unit-files 'nobara-automount@*.service' --no-legend 2>/dev/null | awk '{print $1}'); do
+        systemctl disable --now "$unit" >/dev/null 2>&1 || :
+    done
+    rm -f /etc/systemd/system/multi-user.target.wants/nobara-automount@*.service >/dev/null 2>&1 || :
+    rm -f /etc/systemd/system/*/nobara-automount@*.service >/dev/null 2>&1 || :
+    systemctl daemon-reload >/dev/null 2>&1 || :
+fi
+# Drives that were auto-mounted by the old version are no longer managed; open
+# the Nobara Drive Mount Manager and re-enable them. The old choices are kept in
+# /etc/nobara/automount/enabled.conf (saved as enabled.conf.rpmsave) for
+# reference.
 
 %files
 %license %{_datadir}/licenses/nobara-automount/LICENSE
-%{_libexecdir}/nobara-automount
 %{_bindir}/nobara-drive-mount-manager
-%config(noreplace) %{_sysconfdir}/nobara/automount/enabled.conf
-%{_datadir}/polkit-1/actions/org.nobaraproject.automount.policy
 %{_datadir}/applications/nobara-drive-mount-manager.desktop
-%{_prefix}/lib/systemd/system/nobara-automount@.service
+%{_datadir}/polkit-1/rules.d/60-nobara-automount.rules
 
 %changelog
+* Mon Nov 30 2026 Thomas Crider <gloriouseggroll@gmail.com> - 2.0-1
+- Rewrite in Rust (GTK4/libadwaita) around udisks2. Auto-mount is now persisted
+  as marker-tagged /etc/fstab entries written through udisks
+  (x-systemd.automount, nofail, x-gvfs-show), so drives coexist with GNOME Disks,
+  KDE and the file managers instead of being mounted out-of-band at
+  /run/media/<user>/<uuid> by a transient systemd-mount unit
+- Removes the privileged helper /usr/libexec/nobara-automount, the
+  nobara-automount@.service template and the org.nobaraproject.automount.policy
+  action: udisks2's own polkit actions govern mount/unmount/unlock, and the GUI
+  no longer self-elevates. A scoped rules.d grants the active local wheel session
+  passwordless mount/unmount/unlock + automount-unit control, while changing
+  persistent configuration (/etc/fstab) still requires admin authentication
+- LUKS auto-unlock at boot is configured via a udisks /etc/crypttab entry; the
+  tool only ever touches entries carrying its own marker, so a user's existing
+  fstab/crypttab entries are never modified
+- Previously auto-mounted drives must be re-enabled in the new app; the old
+  per-instance units are disabled on upgrade
