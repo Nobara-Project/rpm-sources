@@ -353,18 +353,20 @@ Supplements: %{name} = %{rpmver}
 # modules that are installed: the only out-of-tree modules this kernel loads.
 # The NVIDIA provider matching the installed driver branch is chosen.
 Requires: nobara-eac >= 1.1
-Recommends: (nvidia-signed-kmod-%{kverstr} if nvidia-kmod-common)
-Recommends: (kmod-xone-signed-%{kverstr} if xone)
-Recommends: (kmod-xpad-noone-signed-%{kverstr} if xpad-noone)
-Recommends: (kmod-openrazer-signed-%{kverstr} if openrazer-kernel-modules-dkms)
-Recommends: (kmod-hid-tmff2-signed-%{kverstr} if hid-tmff2)
-Recommends: (kmod-hid-fanatecff-signed-%{kverstr} if hid-fanatecff)
-Recommends: (kmod-new-lg4ff-signed-%{kverstr} if new-lg4ff)
-Recommends: (kmod-evdi-signed-%{kverstr} if displaylink)
-Recommends: (kmod-r8125-signed-%{kverstr} if dkms-r8125)
-Recommends: (kmod-nct6687d-signed-%{kverstr} if nct6687d)
+Requires: (nvidia-signed-kmod-%{kverstr} if nvidia-kmod-common)
+# Required, not recommended: a weak dependency is only looked at when this
+# kernel is installed, so xone installed afterwards never got its modules
+Requires: (kmod-xone-signed-%{kverstr} if xone)
+Requires: (kmod-xpad-noone-signed-%{kverstr} if xpad-noone)
+Requires: (kmod-openrazer-signed-%{kverstr} if openrazer-kernel-modules-dkms)
+Requires: (kmod-hid-tmff2-signed-%{kverstr} if hid-tmff2)
+Requires: (kmod-hid-fanatecff-signed-%{kverstr} if hid-fanatecff)
+Requires: (kmod-new-lg4ff-signed-%{kverstr} if new-lg4ff)
+Requires: (kmod-evdi-signed-%{kverstr} if displaylink)
+Requires: (kmod-r8125-signed-%{kverstr} if dkms-r8125)
+Requires: (kmod-nct6687d-signed-%{kverstr} if nct6687d)
 # ZFS is signed for the LTS EAC kernel only
-Recommends: (kmod-zfs-signed-%{kverstr} if zfs-dkms)
+Requires: (kmod-zfs-signed-%{kverstr} if zfs-dkms)
 %endif
 %if ! %{nobara_eac}
 Provides: kernel-bore-eevdf-core >= 6.5.7-%{customver}

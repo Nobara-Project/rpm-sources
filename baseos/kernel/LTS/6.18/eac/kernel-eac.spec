@@ -6,7 +6,7 @@
 %global _sourcedir %(d="%{_sourcedir}"; [ -f "$d/genconfig.py" ] || d="$d/.."; cd "$d" && pwd)
 %global nobara_eac 1
 # Refuse to build from a kernel.spec this file wasn't generated from
-%global nobara_eac_base_sha256 6e5be8a2b44247ef2c3607db9b203947b545680293cbb18eae393467132a4e04
+%global nobara_eac_base_sha256 905e413d983bd9943f80c37025e1c1d0938df352d8d9f64888c8daa42ecac3c0
 %if "%(f="%{_sourcedir}/kernel.spec"; [ -f "$f" ] && sha256sum "$f" | cut -c1-64 || echo %{nobara_eac_base_sha256})" != "%{nobara_eac_base_sha256}"
 %{error:../kernel.spec changed since kernel-eac.spec was generated: run ./update-eac-spec.sh}
 %endif
@@ -367,17 +367,19 @@ Supplements: %{name} = %{rpmver}
 # The NVIDIA provider matching the installed driver branch is chosen.
 Requires: nobara-eac >= 1.1
 Recommends: (nvidia-signed-kmod-%{kverstr} if nvidia-kmod-common)
-Recommends: (kmod-xone-signed-%{kverstr} if xone)
-Recommends: (kmod-xpad-noone-signed-%{kverstr} if xpad-noone)
-Recommends: (kmod-openrazer-signed-%{kverstr} if openrazer-kernel-modules-dkms)
-Recommends: (kmod-hid-tmff2-signed-%{kverstr} if hid-tmff2)
-Recommends: (kmod-hid-fanatecff-signed-%{kverstr} if hid-fanatecff)
-Recommends: (kmod-new-lg4ff-signed-%{kverstr} if new-lg4ff)
-Recommends: (kmod-evdi-signed-%{kverstr} if displaylink)
-Recommends: (kmod-r8125-signed-%{kverstr} if dkms-r8125)
-Recommends: (kmod-nct6687d-signed-%{kverstr} if nct6687d)
+# Required, not recommended: a weak dependency is only looked at when this
+# kernel is installed, so xone installed afterwards never got its modules
+Requires: (kmod-xone-signed-%{kverstr} if xone)
+Requires: (kmod-xpad-noone-signed-%{kverstr} if xpad-noone)
+Requires: (kmod-openrazer-signed-%{kverstr} if openrazer-kernel-modules-dkms)
+Requires: (kmod-hid-tmff2-signed-%{kverstr} if hid-tmff2)
+Requires: (kmod-hid-fanatecff-signed-%{kverstr} if hid-fanatecff)
+Requires: (kmod-new-lg4ff-signed-%{kverstr} if new-lg4ff)
+Requires: (kmod-evdi-signed-%{kverstr} if displaylink)
+Requires: (kmod-r8125-signed-%{kverstr} if dkms-r8125)
+Requires: (kmod-nct6687d-signed-%{kverstr} if nct6687d)
 # ZFS is signed for the LTS EAC kernel only
-Recommends: (kmod-zfs-signed-%{kverstr} if zfs-dkms)
+Requires: (kmod-zfs-signed-%{kverstr} if zfs-dkms)
 %endif
 %if ! %{nobara_eac}
 Provides: kernel-bore-eevdf-core >= 6.5.7-%{customver}
