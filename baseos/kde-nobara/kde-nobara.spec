@@ -1,6 +1,6 @@
 Name:           kde-nobara
-Version:        6.7.5
-Release:        1%{?dist}
+Version:        6.8.3
+Release:        2%{?dist}
 Summary:        KDE Presets from NobaraProject Official
 License:    	GPLv2
 URL:            https://github.com/nobara-project/nobara-core-packages
@@ -121,3 +121,8 @@ cp -rv etc/* %{buildroot}%{_sysconfdir}
 # Finally, changes from the latest release of your application are generated from
 # your project's Git history. It will be empty until you make first annotated Git tag.
 %changelog
+* Mon Nov 30 2026 Thomas Crider <gloriouseggroll@gmail.com> - 6.8.3-2
+- Security: the nobara-theming polkit action (papirus-folders) no longer allows
+  inactive or remote sessions to run it as root; it is now limited to the
+  active local session
+
