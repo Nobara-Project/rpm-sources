@@ -16,18 +16,13 @@
 %define doc_version f%{dist_version}
 %endif
 
-%bcond basic 1
-%bcond kde_desktop 1
-%bcond workstation 1
-%bcond server 1
-
 Summary:        Nobara release files
 Name:           nobara-release
 Version:        44
 # The numbering is 0.<r> before a given Fedora Linux release is released,
 # with r starting at 1, and then just <r>, with r starting again at 1.
 # Use '%%autorelease -p' before final, and then drop the '-p'.
-Release:        %autorelease -b7
+Release:        %autorelease -b8
 License:        MIT
 URL:            https://www.nobaraproject.org/
 
@@ -38,20 +33,13 @@ Source10:       85-display-manager.preset
 Source11:       90-default.preset
 Source12:       90-default-user.preset
 Source13:       99-default-disable.preset
-Source14:       80-server.preset
-Source15:       80-workstation.preset
 Source17:       org.projectatomic.rpmostree1.rules
 Source18:       80-iot.preset
 Source19:       distro-template.swidtag
-Source20:       distro-edition-template.swidtag
-Source21:       fedora-workstation.conf
 Source22:       80-coreos.preset
 Source23:       zezere-ignition-url
 Source24:       80-iot-user.preset
-Source25:       plasma-desktop.conf
-Source26:       80-kde-desktop.preset
 Source27:       81-desktop.preset
-Source28:       longer-default-shutdown-timeout.conf
 Source29:       org.gnome.settings-daemon.plugins.power.gschema.override
 Source31:       20-fedora-defaults.conf
 
@@ -61,6 +49,16 @@ Provides:       nobara-release = %{version}-%{release}
 Provides:       nobara-release-variant = %{version}-%{release}
 Obsoletes:      fedora-release
 Obsoletes:      fedora-release-variant
+# The desktop and server specific variants have been folded into this
+# single release package.
+Obsoletes:      nobara-release-kde < %{version}-%{release}
+Obsoletes:      nobara-release-workstation < %{version}-%{release}
+Obsoletes:      nobara-release-server < %{version}-%{release}
+Obsoletes:      fedora-release-kde
+Obsoletes:      fedora-release-workstation
+Obsoletes:      fedora-release-server
+Provides:       nobara-release-kde = %{version}-%{release}
+Provides:       nobara-release-workstation = %{version}-%{release}
 
 Provides:       system-release
 Provides:	fedora-release = %{version}-%{release}
@@ -70,7 +68,7 @@ Requires:       nobara-release-common = %{version}-%{release}
 
 # fedora-release-common Requires: fedora-release-identity, so at least one
 # package must provide it. This Recommends: pulls in
-# fedora-release-identity-basic if nothing else is already doing so.
+# nobara-release-identity-basic if nothing else is already doing so.
 Recommends:     nobara-release-identity-basic
 
 
@@ -115,155 +113,25 @@ Obsoletes: fedora-release-ostree-counting <= 36-0.7
 Release files common to all Editions and Spins of Nobara
 
 
-%if %{with basic}
 %package identity-basic
-Summary:        Package providing the basic Nobara identity
+Summary:        Package providing the Nobara identity
 
 RemovePathPostfixes: .basic
 Provides:       nobara-release-identity = %{version}-%{release}
 Obsoletes:      fedora-release-identity
+Obsoletes:      nobara-release-identity-kde < %{version}-%{release}
+Obsoletes:      nobara-release-identity-workstation < %{version}-%{release}
+Obsoletes:      nobara-release-identity-server < %{version}-%{release}
+Obsoletes:      fedora-release-identity-kde
+Obsoletes:      fedora-release-identity-workstation
+Obsoletes:      fedora-release-identity-server
+Provides:       nobara-release-identity-kde = %{version}-%{release}
+Provides:       nobara-release-identity-workstation = %{version}-%{release}
 Conflicts:      nobara-release-identity
 
 
 %description identity-basic
-Provides the necessary files for a Nobara installation that is not identifying
-itself as a particular Edition or Spin.
-%endif
-
-
-%if %{with kde_desktop}
-%package kde
-Summary:        Base package for Fedora KDE Plasma Desktop-specific default configurations
-
-RemovePathPostfixes: .kde-desktop
-Provides:       nobara-release = %{version}-%{release}
-Provides:       nobara-release-kde
-Provides:       nobara-release-variant = %{version}-%{release}
-Provides:       fedora-release = %{version}-%{release}
-Provides:       fedora-release-variant = %{version}-%{release}
-Obsoletes:       fedora-release
-Obsoletes:       fedora-release-variant
-Obsoletes:       fedora-release-kde
-Provides:       system-release
-Provides:       system-release(%{version})
-Provides:       base-module(platform:f%{version})
-Requires:       nobara-release-common = %{version}-%{release}
-
-# fedora-release-common Requires: fedora-release-identity, so at least one
-# package must provide it. This Recommends: pulls in
-# fedora-release-identity-kde if nothing else is already doing so.
-Recommends:     nobara-release-identity-kde
-
-
-%description kde
-Provides a base package for Nobara KDE Plasma-specific configuration files to
-depend on as well as KDE Plasma system defaults.
-
-
-%package identity-kde
-Summary:        Package providing the identity for Nobara KDE Plasma Spin
-
-RemovePathPostfixes: .kde-desktop
-Provides:       nobara-release-identity = %{version}-%{release}
-Provides:       nobara-release-identity-kde
-Obsoletes:       fedora-release-identity
-Obsoletes:       fedora-release-identity-kde
-Conflicts:      fedora-release-identity
-Requires(meta): nobara-release-kde = %{version}-%{release}
-
-
-%description identity-kde
-Provides the necessary files for a Nobara installation that is identifying
-itself as Nobara KDE Plasma Spin.
-%endif
-
-%if %{with workstation}
-%package workstation
-Summary:        Base package for Nobara GNOME-specific default configurations
-
-RemovePathPostfixes: .workstation
-Provides:       nobara-release = %{version}-%{release}
-Provides:       nobara-release-variant = %{version}-%{release}
-Provides:       fedora-release = %{version}-%{release}
-Provides:       fedora-release-variant = %{version}-%{release}
-Provides:       nobara-release-workstation
-Obsoletes:       fedora-release
-Obsoletes:       fedora-release-variant
-Obsoletes:       fedora-release-workstation
-Provides:       system-release
-Provides:       system-release(%{version})
-Provides:       base-module(platform:f%{version})
-Requires:       nobara-release-common = %{version}-%{release}
-Provides:       system-release-product
-
-# Third-party repositories, disabled by default unless the user opts in through fedora-third-party
-# Requires(meta) to avoid ordering loops - does not need to be installed before the release package
-# Keep this in sync with silverblue above
-#Requires(meta):	fedora-flathub-remote
-Requires(meta):	fedora-workstation-repositories
-
-# fedora-release-common Requires: fedora-release-identity, so at least one
-# package must provide it. This Recommends: pulls in
-# fedora-release-identity-workstation if nothing else is already doing so.
-Recommends:     nobara-release-identity-workstation
-
-
-%description workstation
-Provides a base package for Nobara GNOME-specific configuration files to
-depend on.
-
-
-%package identity-workstation
-Summary:        Package providing the identity for Nobara GNOME Edition
-
-RemovePathPostfixes: .workstation
-Provides:       nobara-release-identity = %{version}-%{release}
-Provides:       nobara-release-identity-workstation
-Obsoletes:       fedora-release-identity
-Obsoletes:       fedora-release-identity-workstation
-Conflicts:      fedora-release-identity
-
-
-%description identity-workstation
-Provides the necessary files for a Nobara installation that is identifying
-itself as Nobara GNOME Edition.
-%endif
-
-%if %{with server}
-%package server
-Summary:        Base package for Fedora Server-specific default configurations
-
-RemovePathPostfixes: .server
-Provides:       fedora-release = %{version}-%{release}
-Provides:       fedora-release-variant = %{version}-%{release}
-Provides:       system-release
-Provides:       system-release(%{version})
-Requires:       fedora-release-common = %{version}-%{release}
-
-# fedora-release-common Requires: fedora-release-identity, so at least one
-# package must provide it. This Recommends: pulls in
-# fedora-release-identity-server if nothing else is already doing so.
-Recommends:     fedora-release-identity-server
-
-
-%description server
-Provides a base package for Fedora Server-specific configuration files to
-depend on.
-
-
-%package identity-server
-Summary:        Package providing the identity for Fedora Server Edition
-
-RemovePathPostfixes: .server
-Provides:       fedora-release-identity = %{version}-%{release}
-Conflicts:      fedora-release-identity
-Requires(meta): fedora-release-server = %{version}-%{release}
-
-
-%description identity-server
-Provides the necessary files for a Fedora installation that is identifying
-itself as Fedora Server Edition.
-%endif
+Provides the necessary files that identify a Nobara installation.
 
 
 %prep
@@ -304,7 +172,7 @@ ln -s nobara-release %{buildroot}%{_sysconfdir}/system-release
 # the binary comes from in --help or --version messages of programs.
 # Examples: gdb.spec, clang.spec
 %global dist_vendor Nobara
-%global dist_name   Nobara Linux
+%global dist_name   Nobara
 
 # URL of the homepage of the distribution
 # Example: gstreamer1-plugins-base.spec
@@ -319,14 +187,14 @@ ln -s nobara-release %{buildroot}%{_sysconfdir}/system-release
 # -------------------------------------------------------------------------
 
 cat << EOF >> os-release
-NAME="Nobara Linux"
+NAME="Nobara"
 VERSION="%{dist_version}%{?prerelease}"
 ID=nobara
 ID_LIKE="rhel centos fedora"
 VERSION_ID=%{dist_version}
 VERSION_CODENAME=""
 PLATFORM_ID="platform:f%{dist_version}"
-PRETTY_NAME="Nobara Linux %{dist_version}%{?prerelease}"
+PRETTY_NAME="Nobara"
 ANSI_COLOR="0;38;2;60;110;180"
 LOGO=nobara-logo-icon
 CPE_NAME="cpe:/o:nobaraproject:nobara:%{dist_version}"
@@ -354,59 +222,12 @@ mkdir -p %{buildroot}%{_sysconfdir}/issue.d
 
 mkdir -p %{buildroot}%{_swidtagdir}
 
-# Create os-release files for the different editions
-
-%if %{with basic}
-# Basic
+# Create the os-release file
 cp -p os-release \
       %{buildroot}%{_prefix}/lib/os-release.basic
-%endif
 
-%if %{with kde_desktop}
-# KDE Plasma Desktop
-cp -p os-release \
-      %{buildroot}%{_prefix}/lib/os-release.kde-desktop
-sed -e "s#\$version#%{bug_version}#g" -e 's/$edition/KDE Desktop/;s/<!--.*-->//;/^$/d' %{SOURCE20} > %{buildroot}%{_swidtagdir}/org.fedoraproject.Fedora-edition.swidtag.kde-desktop
-# Add plasma-desktop to dnf protected packages list for KDE Desktop
-install -Dm0644 %{SOURCE25} -t %{buildroot}%{_sysconfdir}/dnf/protected.d/
-%endif
-
-%if %{with server}
-# Server
-cp -p os-release \
-      %{buildroot}%{_prefix}/lib/os-release.server
-echo "VARIANT=\"Server Edition\"" >> %{buildroot}%{_prefix}/lib/os-release.server
-echo "VARIANT_ID=server" >> %{buildroot}%{_prefix}/lib/os-release.server
-sed -i -e "s|(%{release_name}%{?prerelease})|(Server Edition%{?prerelease})|g" %{buildroot}%{_prefix}/lib/os-release.server
-sed -e "s#\$version#%{bug_version}#g" -e 's/$edition/Server/;s/<!--.*-->//;/^$/d' %{SOURCE20} > %{buildroot}%{_swidtagdir}/org.fedoraproject.Fedora-edition.swidtag.server
-sed -i -e "/^DEFAULT_HOSTNAME=/d" %{buildroot}%{_prefix}/lib/os-release.server
-install -Dm0644 %{SOURCE14} -t %{buildroot}%{_prefix}/lib/systemd/system-preset/
-install -Dm0644 %{SOURCE28} -t %{buildroot}%{_prefix}/lib/systemd/system.conf.d/
-install -Dm0644 %{SOURCE28} -t %{buildroot}%{_prefix}/lib/systemd/user.conf.d/
-%endif
-
-
-%if %{with workstation}
-# GNOME
-cp -p os-release \
-      %{buildroot}%{_prefix}/lib/os-release.workstation
-sed -e "s#\$version#%{bug_version}#g" -e 's/$edition/GNOME/;s/<!--.*-->//;/^$/d' %{SOURCE20} > %{buildroot}%{_swidtagdir}/org.fedoraproject.Fedora-edition.swidtag.workstation
-# Add Fedora GNOME dnf protected packages list
-install -Dm0644 %{SOURCE21} -t %{buildroot}%{_sysconfdir}/dnf/protected.d/
-%endif
-
-%if %{with silverblue} || %{with workstation}
-# Silverblue and GNOME
-install -Dm0644 %{SOURCE15} -t %{buildroot}%{_prefix}/lib/systemd/system-preset/
+# Common desktop preset
 install -Dm0644 %{SOURCE27} -t %{buildroot}%{_prefix}/lib/systemd/system-preset/
-%endif
-
-%if %{with kde_desktop} || %{with kinoite}
-# Common desktop preset and spin specific preset
-install -Dm0644 %{SOURCE26} -t %{buildroot}%{_prefix}/lib/systemd/system-preset/
-install -Dm0644 %{SOURCE27} -t %{buildroot}%{_prefix}/lib/systemd/system-preset/
-%endif
-
 
 # Create the symlink for /etc/os-release
 ln -s ../usr/lib/os-release %{buildroot}%{_sysconfdir}/os-release
@@ -471,6 +292,7 @@ install -Dm0644 %{SOURCE31} -t %{buildroot}%{_prefix}/share/dnf5/libdnf.conf.d/
 %{_prefix}/lib/systemd/system-preset/85-display-manager.preset
 %{_prefix}/lib/systemd/system-preset/90-default.preset
 %{_prefix}/lib/systemd/system-preset/99-default-disable.preset
+%{_prefix}/lib/systemd/system-preset/81-desktop.preset
 %dir %{_swidtagdir}
 %{_swidtagdir}/org.fedoraproject.Fedora-%{bug_version}.swidtag
 %dir %{_sysconfdir}/swid
@@ -478,44 +300,10 @@ install -Dm0644 %{SOURCE31} -t %{buildroot}%{_prefix}/share/dnf5/libdnf.conf.d/
 %{_prefix}/share/dnf5/libdnf.conf.d/20-fedora-defaults.conf
 
 
-%if %{with basic}
 %files
+
 %files identity-basic
 %{_prefix}/lib/os-release.basic
-%endif
-
-
-
-%if %{with kde_desktop}
-%files kde
-%files identity-kde
-%{_prefix}/lib/os-release.kde-desktop
-%{_prefix}/lib/systemd/system-preset/80-kde-desktop.preset
-%{_prefix}/lib/systemd/system-preset/81-desktop.preset
-%attr(0644,root,root) %{_swidtagdir}/org.fedoraproject.Fedora-edition.swidtag.kde-desktop
-%{_sysconfdir}/dnf/protected.d/plasma-desktop.conf
-%endif
-
-%if %{with server}
-%files server
-%files identity-server
-%{_prefix}/lib/os-release.server
-%{_prefix}/lib/systemd/system-preset/80-server.preset
-%{_prefix}/lib/systemd/system.conf.d/longer-default-shutdown-timeout.conf
-%{_prefix}/lib/systemd/user.conf.d/longer-default-shutdown-timeout.conf
-%attr(0644,root,root) %{_swidtagdir}/org.fedoraproject.Fedora-edition.swidtag.server
-%endif
-
-%if %{with workstation}
-%files workstation
-%files identity-workstation
-%{_prefix}/lib/os-release.workstation
-%attr(0644,root,root) %{_swidtagdir}/org.fedoraproject.Fedora-edition.swidtag.workstation
-%{_sysconfdir}/dnf/protected.d/fedora-workstation.conf
-# Keep this in sync with silverblue above
-%{_prefix}/lib/systemd/system-preset/80-workstation.preset
-%{_prefix}/lib/systemd/system-preset/81-desktop.preset
-%endif
 
 %changelog
 %autochangelog
