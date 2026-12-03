@@ -1,7 +1,7 @@
 Name:		nobara-logos
 Summary:	Nobara-related icons and pictures
 Version:	44.0.0
-Release:	5%{?dist}
+Release:	6%{?dist}
 URL:            https://github.com/nobara-project/nobara-core-packages
 Source0:        %{URL}/releases/download/1.0/nobara-logos.tar.gz
 License:	Licensed only for approved usage, see COPYING for details.
@@ -407,6 +407,15 @@ hardlink -vv %{buildroot}/usr
 
 
 %changelog
+* Thu Dec 03 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 44.0.0-6
+- Boot theme: lay the screen out again when it changes under the splash (the
+  GPU driver taking over from SimpleDRM at another resolution), so the logo,
+  the status line and the password prompt stay centred, at 1x or 2x as the new
+  screen needs; before, they kept the first screen's places, off-centre or off
+  the screen
+- Boot theme: the Caps Lock guard (only ask for its state once a key has
+  arrived) is now in the theme generator too
+
 * Wed Nov 11 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 44.0.0-3
 - Boot theme: the logo fades in before the eye opens; at shutdown and reboot
   the eye closes, continuing the turn it opened with, and the logo fades out
