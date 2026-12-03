@@ -1,6 +1,6 @@
 Name:           jupiter-hw-support
 Version:        0.0.git.1256.484fa801
-Release:        44%{?dist}
+Release:        45%{?dist}
 Summary:        Steam Deck Hardware Support Package
 License:        MIT
 URL:            https://github.com/nobara-project/steamdeck-edition-packages
@@ -43,6 +43,9 @@ Summary: Gamescope Session required files
 
 %package -n gamescope-htpc-common
 Requires: gamescope-session-common
+# The SteamOS boot theme is a script theme and shows text (update progress).
+Requires: plymouth-plugin-script
+Requires: plymouth-plugin-label
 Summary: SteamOS HTPC experience required files
 %description -n gamescope-htpc-common
 
