@@ -8,7 +8,7 @@ Name:     xone
 # A new version (not just a release) for every source change: DKMS keys builds on
 # the version, so the same version over different source is never rebuilt
 Version:  0.5.8.4
-Release:  1%{?dist}
+Release:  2%{?dist}
 Summary:  Linux kernel driver for Xbox One and Xbox Series X|S accessories
 License:  GPLv2
 URL:      https://github.com/GloriousEggroll/xone
@@ -32,6 +32,9 @@ Requires:       gcc, make, kernel-devel
 Requires:       xpad-noone
 # xone-mtnet-setup puts the dongle's interface into monitor mode with iw
 Requires:       iw
+# The dongles (045e:02e6, 045e:02fe) run on mt76x2u, which fails to probe
+# without MediaTek's mt7662 firmware; linux-firmware doesn't pull it in
+Requires:       mt7xxx-firmware
 
 Conflicts:      xow <= 0.5
 Obsoletes:      xow <= 0.5
@@ -104,6 +107,13 @@ dkms remove -m %{name} -v %{version} --all --rpm_safe_upgrade || :
 %{_libexecdir}/xone-mtnet-setup
 
 %changelog
+* Mon Nov 23 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.5.8.4-2
+- Require mt7xxx-firmware: without mt7662_rom_patch.bin mt76x2u fails to probe
+  the dongle (error -2), so controllers can't pair
+- The EAC kernels now require their Nobara-signed xone and xpad-noone modules
+  when xone is installed (kernel.spec), so installing xone on a running EAC
+  kernel pulls them in; the DKMS build is rejected there (module.sig_enforce)
+
 * Tue Nov 17 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.5.8.4-1
 - xone_mtnet: run the old dongle (045e:02e6) on mt76x2u and MediaTek's
   firmware too; xone_dongle no longer claims it
