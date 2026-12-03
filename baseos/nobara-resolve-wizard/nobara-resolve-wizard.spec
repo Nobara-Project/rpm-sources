@@ -1,7 +1,7 @@
 Summary: A set of scripts to install and update Davinci Resolve with better compatibility.
 Name: nobara-resolve-wizard
 Version: 1.3
-Release: 9%{?dist}
+Release: 10%{?dist}
 License: Public Domain
 Group: System Environment/Base
 Source0: nobara-resolve-wizard.tar.gz
@@ -35,6 +35,13 @@ install -m 0755 .%{_datadir}/polkit-1/actions/org.nobaraproject.resolvewizard.po
 
 
 %changelog
+* Mon Nov 30 2026 Thomas Crider <gloriouseggroll@gmail.com> - 1.3-10
+- Security: the nobara-resolve-pkexec polkit action now requires administrator
+  authentication. It previously let any local user run a file of their choice
+  as root (reported by ozgun kultekin, wakefield)
+- The helper runs a private root-owned copy of the installer and no longer
+  chmods or executes the user's file in place
+
 * Mon May 5 2025 LionHeartP <LionHeartP@proton.me> - 1.2-2
 - Add udev rule for MangoHud power reading
 
