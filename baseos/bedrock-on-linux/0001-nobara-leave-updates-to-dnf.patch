@@ -1,0 +1,15 @@
+diff --git a/bol/update.py b/bol/update.py
+index eaec71e..68b4dd2 100644
+--- a/bol/update.py
++++ b/bol/update.py
+@@ -133,6 +133,10 @@ def package_format(runner=None):
+     """
+     if is_flatpak():
+         return None
++    # Nobara: this launcher is the distribution's build, updated through dnf.
++    # Never replace it with the upstream release's .rpm.
++    if runner is None:
++        return None
+     runner = runner or subprocess.run
+     target = str(_package_dir() / "__init__.py")
+     for kind, argv in (("deb", ["dpkg-query", "-S", target]),
