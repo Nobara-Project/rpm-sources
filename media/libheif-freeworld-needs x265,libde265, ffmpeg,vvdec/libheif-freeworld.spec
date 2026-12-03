@@ -1,5 +1,5 @@
 Name:           libheif-freeworld
-Version:        1.23.6
+Version:        1.23.7
 Release:        1%{?dist}
 Summary:        HEVC support for HEIF and AVIF file format decoder and encoder
 
@@ -34,6 +34,11 @@ applications that use libheif to read HEIF image files.
 rm -rf third-party/
 
 %build
+# The LTO links of the test programs need a lot of memory, especially in
+# emulated aarch64 builds: run at most one build job per 4 GiB of RAM, and
+# let each link use 2 LTO jobs instead of one per CPU.
+%constrain_build -m 4096
+%define _lto_cflags -flto=2 -ffat-lto-objects
 %cmake \
  -GNinja \
  -DBUILD_TESTING=ON \
@@ -74,6 +79,10 @@ popd
 %{_libdir}/libheif/libheif-x265.so
 
 %changelog
+* Mon Nov 23 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 1.23.7-1
+- update to 1.23.7 to match libheif
+- limit parallel build jobs by available memory
+
 * Wed Sep 23 2026 Dominik Mierzejewski <dominik@greysector.net> - 1.23.5-1
 - update to 1.23.5
 - drop merged patch
