@@ -6,7 +6,7 @@
 
 Name:    plasma-discover
 Summary: KDE and Plasma resources management GUI
-Version: 6.7.5
+Version: 6.8.3
 Release: 1%{?dist}
 
 License: BSD-3-Clause AND CC0-1.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-only AND LGPL-2.0-or-later AND LGPL-2.1-only AND LGPL-3.0-only AND (GPL-2.0-only OR GPL-3.0-only) AND (LGPL-2.1-only OR LGPL-3.0-only)
@@ -119,6 +119,7 @@ KDE and Plasma resources management GUI.
 
 %package libs
 Summary: Runtime libraries for %{name}
+Requires: %{name} = %{version}-%{release}
 %description libs
 %{summary}.
 
@@ -178,8 +179,9 @@ Supplements: (%{name} and plasma-workspace%{?_isa})
 %build
 %cmake_kf6 \
 %if 0%{?fedora}
-  -DBUILD_RpmOstreeBackend:BOOL=ON
+  -DBUILD_RpmOstreeBackend:BOOL=ON \
 %endif
+  -DBUILD_PackageKitBackend:BOOL=OFF
 
 %cmake_build
 
@@ -209,10 +211,13 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/org.kde.discover.desk
 %{_kf6_metainfodir}/org.kde.discover.appdata.xml
 %{_datadir}/applications/org.kde.discover.desktop
 %{_datadir}/applications/org.kde.discover.urlhandler.desktop
+%{_datadir}/applications/org.kde.discover.appstreampreview.desktop
+%{_kf6_metainfodir}/org.kde.discover.appstreampreview.metainfo.xml
 %{_datadir}/icons/hicolor/*/apps/plasmadiscover.*
 %{_datadir}/icons/hicolor/*/apps/flatpak-discover.*
 %{_datadir}/kxmlgui5/plasmadiscover/
 %{_kf6_datadir}/applications/kcm_updates.desktop
+%{_kf6_datadir}/config.kcfg/discover*.kcfg
 
 %files notifier -f plasma-discover-notifier.lang
 %{_datadir}/knotifications6/discoverabstractnotifier.notifyrc
@@ -228,6 +233,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/org.kde.discover.desk
 %{_libdir}/plasma-discover/libDiscoverCommon.so
 %dir %{_kf6_qtplugindir}/discover
 %dir %{_kf6_qtplugindir}/discover-notifier/
+%{_kf6_qtplugindir}/discover/appstream-preview-backend.so
 %if 0%{?fwupd}
 %{_kf6_qtplugindir}/discover/fwupd-backend.so
 %endif
