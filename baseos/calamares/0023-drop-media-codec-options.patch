@@ -1,0 +1,148 @@
+diff --git a/src/modules/shellprocess/shellprocess.conf b/src/modules/shellprocess/shellprocess.conf
+index fd03002..7ac5fef 100644
+--- a/src/modules/shellprocess/shellprocess.conf
++++ b/src/modules/shellprocess/shellprocess.conf
+@@ -179,20 +179,6 @@ script:
+     - "echo 'nameserver 127.0.0.53' > /etc/resolv.conf"
+     - "echo 'options edns0 trust-ad' >> /etc/resolv.conf"
+     - "echo 'search Home' >> /etc/resolv.conf"
+-    - command: >
+-        bash -ce '
+-          if [ -n "${gs[nobara.codecs]}" ]; then
+-            env -u SUDO_USER -u SUDO_UID -u SUDO_GID -u PKEXEC_UID -u ORIG_USER -u ORIGINAL_USER_HOME -u DISPLAY -u XAUTHORITY HOME=/root USER=root LOGNAME=root nobara-sync install-codecs
+-          fi
+-        '
+-      status: "Installing media codecs…"
+-    - >
+-      bash -ce '
+-        if [ -n "${gs[nobara.codecsrepo]}" ]; then
+-          dnf config-manager setopt nobara-pikaos-additional.enabled=1
+-          sed -i "s/enabled=0/enabled=1/g" /etc/yum.repos.d/nobara-pikaos-additional.repo
+-        fi
+-      '
+     - "rm /etc/resolv.conf"
+     - "mv /etc/resolv.conf.bak /etc/resolv.conf"
+     - command: >
+diff --git a/src/modules/welcome/WelcomePage.cpp b/src/modules/welcome/WelcomePage.cpp
+index 709d622..55d81aa 100644
+--- a/src/modules/welcome/WelcomePage.cpp
++++ b/src/modules/welcome/WelcomePage.cpp
+@@ -41,13 +41,6 @@
+ #include <QFocusEvent>
+ #include <QLabel>
+ #include <QMessageBox>
+-#include <QProcess>
+-
+-static bool isOnlineNow()
+-{
+-    return QProcess::execute("ping", { "-c1", "-W1", "1.1.1.1" }) == 0;
+-}
+-
+ static bool hasNvidiaGpu()
+ {
+     const QDir pciDevices( QStringLiteral( "/sys/bus/pci/devices" ) );
+@@ -108,23 +101,13 @@ WelcomePage::WelcomePage( Config* config, QWidget* parent )
+     // insert system-check widget below welcome text
+     ui->verticalLayout->insertWidget( welcome_text_idx + 1, m_checkingWidget );
+ 
+-    const bool online = isOnlineNow();
+-
+     // Create checkboxes
+-    m_cbCodecs = new QCheckBox(this);
+-    m_cbCodecs->setText(tr("Install media codec packages (strongly recommended)."));
+-    m_cbCodecs->setChecked(false); // hidden
+-
+     const bool nvidiaGpuDetected = hasNvidiaGpu();
+     m_cbNvidia = new QCheckBox(this);
+     m_cbNvidia->setText(tr("Install Nvidia Drivers"));
+     m_cbNvidia->setChecked(nvidiaGpuDetected);
+     m_cbNvidia->setVisible(nvidiaGpuDetected);
+ 
+-    m_cbCodecsRepo = new QCheckBox(this);
+-    m_cbCodecsRepo->setText(tr("Install media codec packages on next update (strongly recommended)."));
+-    m_cbCodecsRepo->setChecked(true); // hidden
+-
+     // Helper to set GS flags (declare it BEFORE using it anywhere)
+     auto setFlag = [](const char* key, bool on){
+         if (auto jq = Calamares::JobQueue::instance())
+@@ -132,64 +115,8 @@ WelcomePage::WelcomePage( Config* config, QWidget* parent )
+                 gs->insert(QString::fromLatin1(key), on ? QStringLiteral("1") : QString() );
+     };
+ 
+-    // Only show the extra text + checkboxes when appropriate
+-    if (online)
+-    {
+-        // Defaults when online
+-        m_cbCodecs->setChecked(true);
+-        m_cbCodecsRepo->setChecked(false); // hidden
+-
+-        QLabel* netLabel = new QLabel(this);
+-        netLabel->setText(tr("Internet connection found. Options available:"));
+-        netLabel->setAlignment(Qt::AlignLeft);
+-        netLabel->setWordWrap(false);
+-
+-        // place just ABOVE the language selector
+-        int langIdx = ui->verticalLayout->indexOf(ui->languageWidget);
+-        if (langIdx < 0) { langIdx = ui->verticalLayout->count(); }
+-        ui->verticalLayout->insertWidget(langIdx, m_cbCodecs);
+-        ui->verticalLayout->insertWidget(langIdx, netLabel);
+-
+-        // hide repo checkbox when online
+-        m_cbCodecsRepo->setVisible(false);
+-
+-        // Initialize ALL GS flags
+-        setFlag("nobara.codecs",     m_cbCodecs->isChecked());     // "1"
+-        setFlag("nobara.codecsrepo", m_cbCodecsRepo->isChecked()); // "" (unchecked)
+-
+-        // Keep GS in sync with user toggles
+-        connect(m_cbCodecs, &QCheckBox::toggled, this,
+-                [setFlag](bool on){ setFlag("nobara.codecs", on); });
+-    }
+-    else
+-    {
+-        // Defaults when offline
+-        m_cbCodecs->setChecked(false);  // hidden
+-        m_cbCodecsRepo->setChecked(true);
+-
+-        QLabel* netLabel = new QLabel(this);
+-        netLabel->setText(tr("No Internet connection found. Options available:"));
+-        netLabel->setAlignment(Qt::AlignLeft);
+-        netLabel->setWordWrap(false);
+-
+-        int langIdx = ui->verticalLayout->indexOf(ui->languageWidget);
+-        if (langIdx < 0) { langIdx = ui->verticalLayout->count(); }
+-        ui->verticalLayout->insertWidget(langIdx, m_cbCodecsRepo);
+-        ui->verticalLayout->insertWidget(langIdx, netLabel);
+-
+-        // hide the online-only checkbox when offline
+-        m_cbCodecs->setVisible(false);
+-
+-        // Initialize ALL GS flags
+-        setFlag("nobara.codecs",     m_cbCodecs->isChecked());     // "1"
+-        setFlag("nobara.codecsrepo", m_cbCodecsRepo->isChecked()); // "" (unchecked)
+-
+-        connect(m_cbCodecsRepo, &QCheckBox::toggled, this,
+-                [setFlag](bool on){ setFlag("nobara.codecsrepo", on); });
+-    }
+-
+-    // This option is independent of network availability. Show and enable it
+-    // only when a PCI display controller from NVIDIA is present.
++    // The NVIDIA driver option: shown and checked only when a PCI display
++    // controller from NVIDIA is present.
+     int langIdx = ui->verticalLayout->indexOf(ui->languageWidget);
+     if (langIdx < 0) { langIdx = ui->verticalLayout->count(); }
+     ui->verticalLayout->insertWidget(langIdx, m_cbNvidia);
+diff --git a/src/modules/welcome/WelcomePage.h b/src/modules/welcome/WelcomePage.h
+index 69baf14..f3b2941 100644
+--- a/src/modules/welcome/WelcomePage.h
++++ b/src/modules/welcome/WelcomePage.h
+@@ -68,9 +68,7 @@ private:
+ 
+     Config* m_conf;
+ 
+-    QCheckBox* m_cbCodecs = nullptr;
+     QCheckBox* m_cbNvidia = nullptr;
+-    QCheckBox* m_cbCodecsRepo = nullptr;
+ };
+ 
+ /** @brief Delegate to display language information in two columns.

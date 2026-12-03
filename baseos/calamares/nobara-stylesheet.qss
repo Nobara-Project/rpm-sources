@@ -1,0 +1,455 @@
+/*
+ * Nobara installer, in the look of the Tessel desktop.
+ *
+ * Tessel's shared look (tessel-desktop crates/gtk/src/palette.rs and
+ * crates/core/src/look.rs), dark style without wallpaper colors:
+ *
+ *   sidebar         #0f1116   (darker than the page, like Tessel's bar)
+ *   page            #17191f   (Tessel's login and lock background, #161820)
+ *   raised          #20232b   (inputs, lists, cards: the page mixed 7% to text)
+ *   hover           #282b34
+ *   line            #2f333d   (text at ~14%)
+ *   text            #eeeeee
+ *   secondary text  #a8abb3   (text at 65%)
+ *   disabled text   #6c7079
+ *   accent          #69a7ff   with #08111f text on it (4.5:1 or more)
+ *   selection       the accent at 18% (rows), 24% (pressed)
+ *
+ * 8px corners on surfaces (cards, lists), 6px on controls (buttons, fields),
+ * fully round only on what is meant to be round (radio buttons).
+ *
+ * The sidebar is calamares-sidebar.qml; keep its colors in step with these.
+ */
+
+/*** Everything: the page, text and selection */
+
+QWidget {
+    background-color: #17191f;
+    color: #eeeeee;
+    selection-background-color: rgba(105, 167, 255, 0.30);
+    selection-color: #eeeeee;
+}
+
+QWidget:disabled {
+    color: #6c7079;
+}
+
+QLabel {
+    background-color: transparent;
+}
+
+QToolTip {
+    background-color: #20232b;
+    color: #eeeeee;
+    border: 1px solid #2f333d;
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
+/*** Buttons */
+
+QPushButton, QToolButton {
+    background-color: #20232b;
+    color: #eeeeee;
+    border: 1px solid #2f333d;
+    border-radius: 6px;
+    padding: 6px 16px;
+    min-height: 20px;
+}
+
+QPushButton:hover, QToolButton:hover {
+    background-color: #282b34;
+    border-color: #3a3e49;
+}
+
+QPushButton:pressed, QToolButton:pressed,
+QPushButton:checked, QToolButton:checked {
+    background-color: rgba(105, 167, 255, 0.24);
+    border-color: rgba(105, 167, 255, 0.55);
+}
+
+QPushButton:focus, QToolButton:focus {
+    border-color: #69a7ff;
+}
+
+QPushButton:disabled, QToolButton:disabled {
+    background-color: #1b1d23;
+    color: #6c7079;
+    border-color: #262930;
+}
+
+QPushButton:flat {
+    background-color: transparent;
+    border-color: transparent;
+}
+
+QPushButton:flat:hover {
+    background-color: rgba(238, 238, 238, 0.09);
+}
+
+/*** The navigation bar: Next is the suggested action */
+
+QPushButton#view-button-back,
+QPushButton#view-button-next,
+QPushButton#view-button-cancel {
+    padding: 8px 22px;
+    min-width: 72px;
+}
+
+QPushButton#view-button-next {
+    background-color: #69a7ff;
+    color: #08111f;
+    border: 1px solid #69a7ff;
+    font-weight: 600;
+}
+
+QPushButton#view-button-next:hover {
+    background-color: #82b6ff;
+    border-color: #82b6ff;
+}
+
+QPushButton#view-button-next:pressed {
+    background-color: #5594ea;
+    border-color: #5594ea;
+}
+
+QPushButton#view-button-next:focus {
+    border-color: #eeeeee;
+}
+
+QPushButton#view-button-next:disabled {
+    background-color: #1b1d23;
+    color: #6c7079;
+    border-color: #262930;
+    font-weight: normal;
+}
+
+QPushButton#view-button-cancel {
+    background-color: transparent;
+    border-color: transparent;
+    color: #a8abb3;
+}
+
+QPushButton#view-button-cancel:hover {
+    background-color: rgba(238, 238, 238, 0.09);
+    color: #eeeeee;
+}
+
+/*** Text fields, spin boxes and drop-downs */
+
+QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QComboBox {
+    background-color: #20232b;
+    color: #eeeeee;
+    border: 1px solid #2f333d;
+    border-radius: 6px;
+    padding: 5px 8px;
+    min-height: 20px;
+}
+
+QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover {
+    border-color: #3a3e49;
+}
+
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus,
+QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QComboBox:on {
+    border-color: #69a7ff;
+}
+
+QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled {
+    background-color: #1b1d23;
+    color: #6c7079;
+    border-color: #262930;
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    width: 24px;
+    border: none;
+    background: transparent;
+}
+
+QComboBox::down-arrow {
+    image: url(/usr/share/calamares/branding/nobara_branding/pan-down-symbolic.svg);
+    width: 14px;
+    height: 14px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #20232b;
+    color: #eeeeee;
+    border: 1px solid #2f333d;
+    border-radius: 8px;
+    padding: 4px;
+    outline: none;
+    selection-background-color: rgba(105, 167, 255, 0.24);
+    selection-color: #eeeeee;
+}
+
+QSpinBox::up-button, QSpinBox::down-button,
+QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {
+    background: transparent;
+    border: none;
+    width: 18px;
+}
+
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+    image: url(/usr/share/calamares/branding/nobara_branding/pan-up-tessel.svg);
+    width: 10px;
+    height: 10px;
+}
+
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+    image: url(/usr/share/calamares/branding/nobara_branding/pan-down-symbolic.svg);
+    width: 10px;
+    height: 10px;
+}
+
+/*** Lists, trees and tables (languages, keyboard layouts, desktops,
+ *** partitions, time zones) */
+
+QListView, QListWidget, QTreeView, QTreeWidget, QTableView, QTableWidget {
+    background-color: #20232b;
+    alternate-background-color: #1d2028;
+    color: #eeeeee;
+    border: 1px solid #2f333d;
+    border-radius: 8px;
+    padding: 4px;
+    outline: none;
+}
+
+QListView::item, QListWidget::item, QTreeView::item, QTreeWidget::item {
+    border-radius: 6px;
+    padding: 5px 6px;
+}
+
+QListView::item:hover, QListWidget::item:hover, QTreeView::item:hover, QTreeWidget::item:hover,
+QTableView::item:hover {
+    background-color: rgba(238, 238, 238, 0.09);
+}
+
+QListView::item:selected, QListWidget::item:selected, QTreeView::item:selected, QTreeWidget::item:selected,
+QTableView::item:selected {
+    background-color: rgba(105, 167, 255, 0.24);
+    color: #eeeeee;
+}
+
+QHeaderView {
+    background-color: transparent;
+    border: none;
+}
+
+QHeaderView::section {
+    background-color: #20232b;
+    color: #a8abb3;
+    border: none;
+    border-bottom: 1px solid #2f333d;
+    padding: 6px 8px;
+    font-weight: 600;
+}
+
+QTableCornerButton::section {
+    background-color: #20232b;
+    border: none;
+}
+
+/*** Check boxes and radio buttons */
+
+QCheckBox, QRadioButton {
+    background-color: transparent;
+    spacing: 10px;
+    padding: 2px 0;
+}
+
+QCheckBox::indicator, QRadioButton::indicator {
+    width: 18px;
+    height: 18px;
+    background-color: #20232b;
+    border: 1px solid #4a4e59;
+}
+
+QCheckBox::indicator {
+    border-radius: 5px;
+}
+
+QRadioButton::indicator {
+    border-radius: 10px;
+}
+
+QCheckBox::indicator:hover, QRadioButton::indicator:hover {
+    border-color: #69a7ff;
+}
+
+QCheckBox::indicator:checked {
+    background-color: #69a7ff;
+    border-color: #69a7ff;
+    image: url(/usr/share/calamares/branding/nobara_branding/check-symbolic.svg);
+}
+
+QRadioButton::indicator:checked {
+    background-color: qradialgradient(cx: 0.5, cy: 0.5, radius: 0.5, fx: 0.5, fy: 0.5,
+                                      stop: 0 #08111f, stop: 0.35 #08111f, stop: 0.42 #69a7ff, stop: 1 #69a7ff);
+    border-color: #69a7ff;
+}
+
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {
+    background-color: #1b1d23;
+    border-color: #2f333d;
+}
+
+/*** Group boxes and frames (cards) */
+
+QGroupBox {
+    background-color: #1c1f26;
+    border: 1px solid #2f333d;
+    border-radius: 8px;
+    margin-top: 14px;
+    padding: 12px 10px 10px 10px;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 10px;
+    padding: 0 4px;
+    color: #a8abb3;
+    background-color: transparent;
+}
+
+QScrollArea, QScrollArea > QWidget > QWidget, QStackedWidget {
+    background-color: transparent;
+    border: none;
+}
+
+/*** Tabs */
+
+QTabWidget::pane {
+    border: 1px solid #2f333d;
+    border-radius: 8px;
+    top: -1px;
+}
+
+QTabBar::tab {
+    background-color: transparent;
+    color: #a8abb3;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 14px;
+    margin: 2px;
+}
+
+QTabBar::tab:hover {
+    background-color: rgba(238, 238, 238, 0.09);
+    color: #eeeeee;
+}
+
+QTabBar::tab:selected {
+    background-color: rgba(105, 167, 255, 0.18);
+    color: #eeeeee;
+}
+
+/*** Progress (the install page) and sliders */
+
+QProgressBar {
+    background-color: #20232b;
+    border: none;
+    border-radius: 4px;
+    min-height: 8px;
+    max-height: 8px;
+    text-align: center;
+    color: transparent;
+}
+
+QProgressBar::chunk {
+    background-color: #69a7ff;
+    border-radius: 4px;
+}
+
+QSlider::groove:horizontal {
+    background-color: #2f333d;
+    height: 4px;
+    border-radius: 2px;
+}
+
+QSlider::sub-page:horizontal {
+    background-color: #69a7ff;
+    border-radius: 2px;
+}
+
+QSlider::handle:horizontal {
+    background-color: #ffffff;
+    width: 16px;
+    height: 16px;
+    margin: -6px 0;
+    border-radius: 8px;
+}
+
+/*** Scroll bars: thin, rounded, no arrows */
+
+QScrollBar:vertical {
+    background: transparent;
+    width: 10px;
+    margin: 2px;
+}
+
+QScrollBar:horizontal {
+    background: transparent;
+    height: 10px;
+    margin: 2px;
+}
+
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+    background-color: rgba(238, 238, 238, 0.22);
+    border-radius: 3px;
+    min-height: 28px;
+    min-width: 28px;
+}
+
+QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover {
+    background-color: rgba(238, 238, 238, 0.38);
+}
+
+QScrollBar::add-line, QScrollBar::sub-line,
+QScrollBar::add-page, QScrollBar::sub-page {
+    background: none;
+    border: none;
+    width: 0;
+    height: 0;
+}
+
+/*** Menus (right-click menus, drop-down lists) */
+
+QMenu {
+    background-color: #20232b;
+    color: #eeeeee;
+    border: 1px solid #2f333d;
+    border-radius: 8px;
+    padding: 4px;
+}
+
+QMenu::item {
+    padding: 6px 18px;
+    border-radius: 6px;
+}
+
+QMenu::item:selected {
+    background-color: rgba(105, 167, 255, 0.24);
+}
+
+QMenu::separator {
+    height: 1px;
+    background-color: #2f333d;
+    margin: 4px 6px;
+}
+
+/*** Message boxes and dialogs */
+
+QDialog, QMessageBox {
+    background-color: #1c1f26;
+}
+
+/*** Welcome page */
+
+QPushButton#aboutButton { qproperty-icon: url(:/data/images/release.svg); }
+QPushButton#donateButton { qproperty-icon: url(:/data/images/release.svg); }
+QPushButton#knownIssuesButton { qproperty-icon: url(:/data/images/release.svg); }

@@ -1,0 +1,371 @@
+diff --git a/src/modules/keyboard/keyboardwidget/keyboardpreview.cpp b/src/modules/keyboard/keyboardwidget/keyboardpreview.cpp
+index 04ca5f2..7424cb0 100644
+--- a/src/modules/keyboard/keyboardwidget/keyboardpreview.cpp
++++ b/src/modules/keyboard/keyboardwidget/keyboardpreview.cpp
+@@ -276,20 +276,24 @@ KeyBoardPreview::paintEvent( QPaintEvent* event )
+     QPainter p( this );
+     p.setRenderHint( QPainter::Antialiasing );
+ 
+-    p.setBrush( QColor( 0xd6, 0xd6, 0xd6 ) );
+-    p.drawRect( rect() );
++    // Nobara: the look of the Tessel desktop (as the branding stylesheet):
++    // the board is a raised surface, the keys a step lighter, shift symbols
++    // in the accent
++    p.setPen( Qt::NoPen );
++    p.setBrush( QColor( 0x20, 0x23, 0x2b ) );
++    p.drawRoundedRect( QRectF( rect() ).adjusted( 0, 0, -1, -1 ), 8, 8 );
+ 
+     QPen pen;
+     pen.setWidth( 1 );
+-    pen.setColor( QColor( 0x58, 0x58, 0x58 ) );
++    pen.setColor( QColor( 0x3a, 0x3e, 0x49 ) );
+     p.setPen( pen );
+ 
+-    p.setBrush( QColor( 0x58, 0x58, 0x58 ) );
++    p.setBrush( QColor( 0x2c, 0x30, 0x39 ) );
+ 
+     p.setBackgroundMode( Qt::TransparentMode );
+     p.translate( 0.5, 0.5 );
+ 
+-    int rx = 3;
++    int rx = 5;
+     int x = 6;
+     int y = 6;
+     int first_key_w = 0;
+@@ -333,13 +337,13 @@ KeyBoardPreview::paintEvent( QPaintEvent* event )
+ 
+             rect.adjust( 5, 1, 0, 0 );
+ 
+-            p.setPen( QColor( 0x9e, 0xde, 0x00 ) );
++            p.setPen( QColor( 0x69, 0xa7, 0xff ) );
+             p.setFont( upperFont );
+             p.drawText( rect, Qt::AlignLeft | Qt::AlignTop, shift_text( k ) );
+ 
+             rect.setBottom( rect.bottom() - 2.5 );
+ 
+-            p.setPen( QColor( 0xff, 0xff, 0xff ) );
++            p.setPen( QColor( 0xee, 0xee, 0xee ) );
+             p.setFont( lowerFont );
+             p.drawText( rect, Qt::AlignLeft | Qt::AlignBottom, regular_text( k ) );
+ 
+diff --git a/src/modules/usersq/UserInput.qml b/src/modules/usersq/UserInput.qml
+index 1dc2725..714d5c2 100644
+--- a/src/modules/usersq/UserInput.qml
++++ b/src/modules/usersq/UserInput.qml
+@@ -24,17 +24,79 @@ import "content"
+ import org.kde.kirigami as Kirigami
+ 
+ Rectangle {
+-    // You can hard-code a color here, or bind to a Kirigami theme color,
+-    // or use a color from Calamares branding, or ..
+-    readonly property color headerTextColor: "#1F1F1F"
+-    readonly property color commentsColor: "#6D6D6D"
+-    readonly property color backgroundColor: "#EEEEEE"
+-    readonly property color buttonColor: "#9E9E9E"
+-    readonly property color buttonActiveColor: "#423A57"
+-    readonly property color buttonBorder: "#3A3A3A"
+-    readonly property color buttonBorderActive: "#6B53A9"
+-    readonly property color textFieldBackgroundColor: "#9E9E9E"
+-    readonly property color selectTextFieldColor: "#1F1F1F"
++    // The look of the Tessel desktop (Nobara's branding stylesheet.qss and
++    // calamares-sidebar.qml use the same colors): dark surfaces, #eeeeee
++    // text, the #69a7ff accent, 6px corners on controls. The text fields'
++    // look is in content/TextField.qml.
++    readonly property color headerTextColor: "#eeeeee"
++    readonly property color commentsColor: "#a8abb3"
++    readonly property color backgroundColor: "#17191f"
++    readonly property color raisedColor: "#20232b"
++    readonly property color hoverColor: "#282b34"
++    readonly property color lineColor: "#2f333d"
++    readonly property color accentColor: "#69a7ff"
++    readonly property color textOnAccentColor: "#08111f"
++    readonly property color selectTextFieldColor: "#eeeeee"
++
++    Kirigami.Theme.inherit: false
++    Kirigami.Theme.colorSet: Kirigami.Theme.Window
++    Kirigami.Theme.backgroundColor: raisedColor
++    Kirigami.Theme.alternateBackgroundColor: backgroundColor
++    Kirigami.Theme.textColor: headerTextColor
++    Kirigami.Theme.disabledTextColor: "#6c7079"
++    Kirigami.Theme.highlightColor: accentColor
++    Kirigami.Theme.highlightedTextColor: textOnAccentColor
++    Kirigami.Theme.focusColor: accentColor
++    Kirigami.Theme.hoverColor: accentColor
++    Kirigami.Theme.positiveTextColor: "#57d38c"
++    Kirigami.Theme.neutralTextColor: "#f0b44c"
++    Kirigami.Theme.negativeTextColor: "#ff6b6b"
++    Kirigami.Theme.positiveBackgroundColor: "#1c3327"
++    Kirigami.Theme.neutralBackgroundColor: "#352c1a"
++    Kirigami.Theme.negativeBackgroundColor: "#3a2024"
++
++    // Check boxes in the same look: a rounded box, filled with the accent
++    // and a check mark when checked
++    component TesselCheckBox: CheckBox {
++        id: box
++        spacing: 10
++        indicator: Rectangle {
++            implicitWidth: 18
++            implicitHeight: 18
++            x: box.leftPadding
++            y: box.topPadding + ( box.availableHeight - height ) / 2
++            radius: 5
++            color: box.checked ? accentColor : raisedColor
++            border.width: 1
++            border.color: box.checked || box.hovered || box.visualFocus ? accentColor : "#4a4e59"
++            Canvas {
++                anchors.fill: parent
++                visible: box.checked
++                onPaint: {
++                    var ctx = getContext( "2d" )
++                    ctx.reset()
++                    ctx.strokeStyle = textOnAccentColor
++                    ctx.lineWidth = 2
++                    ctx.lineCap = "round"
++                    ctx.lineJoin = "round"
++                    ctx.beginPath()
++                    ctx.moveTo( width * 0.24, height * 0.53 )
++                    ctx.lineTo( width * 0.43, height * 0.71 )
++                    ctx.lineTo( width * 0.77, height * 0.30 )
++                    ctx.stroke()
++                }
++            }
++        }
++        contentItem: Text {
++            text: box.text
++            font: box.font
++            opacity: enabled ? 1.0 : 0.4
++            color: headerTextColor
++            verticalAlignment: Text.AlignVCenter
++            wrapMode: Text.WordWrap
++            leftPadding: box.indicator.width + box.spacing
++        }
++    }
+ 
+     width: 800
+     height: 600
+@@ -47,12 +109,15 @@ Rectangle {
+         Label {
+             id: header
+             z: 999
+-            width: parent.width
++            // up to the virtual keyboard hint, wrapping in a narrow window
++            width: vkHint.x - 16
+             height: 60
++            wrapMode: Text.WordWrap
+             horizontalAlignment: Qt.AlignLeft
+             color: headerTextColor
+-            font.weight: Font.Medium
+-            font.pointSize: 12
++            font.weight: Font.DemiBold
++            font.pointSize: 13
++            topPadding: 6
+             text: qsTr("Pick your user name and credentials to login and perform admin tasks")
+             background: Rectangle {
+                 color: backgroundColor
+@@ -74,12 +139,18 @@ Rectangle {
+             ToolTip.timeout: 5000
+             ToolTip.visible: hovered
+             ToolTip.text: qsTr("Virtual Keyboard")
++            background: Rectangle {
++                radius: 6
++                color: virtualKeyboardButton.down ? Qt.rgba( 105 / 255, 167 / 255, 1, 0.24 )
++                     : ( virtualKeyboardButton.hovered ? hoverColor : raisedColor )
++                border.width: 1
++                border.color: inputPanel.active || virtualKeyboardButton.visualFocus ? accentColor : lineColor
++            }
+             Image {
++                anchors.centerIn: parent
+                 source: inputPanel.active ? "content/input-keyboard-virtual-on.svg" : "content/input-keyboard-virtual-off.svg"
+                 fillMode: Image.PreserveAspectFit
+-                sourceSize.height: 28
+-                horizontalAlignment: Qt.Align.Center
+-                verticalAlignment: Qt.Align.Center
++                sourceSize.height: 22
+             }
+             onClicked: {
+                 inputPanel.active = !inputPanel.active
+@@ -112,8 +183,14 @@ Rectangle {
+ 
+             ScrollBar.vertical: ScrollBar {
+                 id: fscrollbar
+-                width: 5
+-                policy: ScrollBar.AlwaysOn
++                width: 6
++                policy: ScrollBar.AsNeeded
++                contentItem: Rectangle {
++                    implicitWidth: 6
++                    radius: 3
++                    color: fscrollbar.pressed ? Qt.rgba( 238 / 255, 238 / 255, 238 / 255, 0.38 )
++                                              : Qt.rgba( 238 / 255, 238 / 255, 238 / 255, 0.22 )
++                }
+             }
+ 
+             function scrollToY(y) {
+@@ -155,12 +232,6 @@ Rectangle {
+                             onTextChanged: config.setFullName(text)
+                             color: selectTextFieldColor
+                             focus: true
+-                            background: Rectangle {
+-                                z: parent.z - 1
+-                                anchors.fill: parent
+-                                color: textFieldBackgroundColor
+-                                radius: 2
+-                            }
+                         }
+                     }
+                 }
+@@ -191,12 +262,6 @@ Rectangle {
+                             validator: RegularExpressionValidator { regularExpression: /[a-z_][a-z0-9_-]*[$]?$/ }
+                             color: selectTextFieldColor
+ 
+-                            background:Rectangle {
+-                                z: parent.z - 1
+-                                anchors.fill: parent
+-                                color: textFieldBackgroundColor
+-                                radius: 2
+-                            }
+                             //onTextChanged: config.setLoginName(text)
+                             onTextChanged: acceptableInput
+                                 ? ( _userLoginField.text === "root"
+@@ -261,12 +326,6 @@ Rectangle {
+                             validator: RegularExpressionValidator { regularExpression: /[a-zA-Z0-9][-a-zA-Z0-9_]+/ }
+                             color: selectTextFieldColor
+ 
+-                            background:Rectangle {
+-                                z: parent.z - 1
+-                                anchors.fill: parent
+-                                color: textFieldBackgroundColor
+-                                radius: 2
+-                            }
+                             onTextChanged: acceptableInput
+                                 ? ( _hostName.text === "localhost"
+                                 ? forbiddenHost.visible=true
+@@ -333,12 +392,6 @@ Rectangle {
+                             onTextChanged: config.setUserPassword(text)
+                             color: selectTextFieldColor
+ 
+-                            background:Rectangle {
+-                                z: parent.z - 1
+-                                anchors.fill: parent
+-                                color: textFieldBackgroundColor
+-                                radius: 2
+-                            }
+                             echoMode: TextInput.Password
+                             passwordMaskDelay: 300
+                             inputMethodHints: Qt.ImhNoAutoUppercase
+@@ -353,12 +406,6 @@ Rectangle {
+                             text: config.userPasswordSecondary
+                             color: selectTextFieldColor
+ 
+-                            background:Rectangle {
+-                                z: parent.z - 1
+-                                anchors.fill: parent
+-                                color: textFieldBackgroundColor
+-                                radius: 2
+-                            }
+                             onTextChanged: _passwordField.text === _verificationPasswordField.text
+                                 ? ( config.setUserPasswordSecondary(text),
+                                 passMessage.visible = false,
+@@ -409,30 +456,20 @@ Rectangle {
+                     text: config.userPasswordMessage
+                 }
+ 
+-                CheckBox {
++                TesselCheckBox {
+                     id: root
+                     visible: config.writeRootPassword
+                     checked: config.reuseUserPasswordForRoot
+                     onCheckedChanged: config.setReuseUserPasswordForRoot(checked)
+                     text: qsTr("Reuse user password as root password")
+-
+-                    contentItem: Text {
+-                        text: root.text
+-                        font: root.font
+-                        opacity: enabled ? 1.0 : 0.3
+-                        color: headerTextColor
+-                        verticalAlignment: Text.AlignVCenter
+-                        leftPadding: root.indicator.width + root.spacing
+-                    }
+                 }
+ 
+                 Label {
+                     visible: root.checked
+                     width: parent.width
+                     text: qsTr("Use the same password for the administrator account.")
+-                    font.weight: Font.Thin
+                     font.pointSize: 8
+-                    color: headerTextColor
++                    color: commentsColor
+                 }
+ 
+                 Column {
+@@ -455,12 +492,6 @@ Rectangle {
+                             enterKeyAction: EnterKeyAction.Next
+                             color: selectTextFieldColor
+ 
+-                            background:Rectangle {
+-                                z: parent.z - 1
+-                                anchors.fill: parent
+-                                color: textFieldBackgroundColor
+-                                radius: 2
+-                            }
+                             onFocusChanged: if(focus && inputPanel.active) {
+                                 scroll.scrollToY(scroll.contentY + 150);
+                             }
+@@ -483,12 +514,6 @@ Rectangle {
+                             text: config.rootPasswordSecondary
+                             color: selectTextFieldColor
+ 
+-                            background:Rectangle {
+-                                z: parent.z - 1
+-                                anchors.fill: parent
+-                                color: textFieldBackgroundColor
+-                                radius: 2
+-                            }
+                             //onTextChanged: config.setRootPasswordSecondary(text)
+                             onTextChanged: _rootPasswordField.text === _verificationRootPasswordField.text
+                                 ? ( config.setRootPasswordSecondary(text),
+@@ -538,13 +563,13 @@ Rectangle {
+                     text: config.rootPasswordMessage
+                 }
+ 
+-                CheckBox {
++                TesselCheckBox {
+                     text: qsTr("Log in automatically without asking for the password")
+                     checked: config.doAutoLogin
+                     onCheckedChanged: config.setAutoLogin(checked)
+                 }
+ 
+-                CheckBox {
++                TesselCheckBox {
+                     visible: config.permitWeakPasswords
+                     text: qsTr("Validate passwords quality")
+                     checked: config.requireStrongPasswords
+diff --git a/src/modules/usersq/content/TextField.qml b/src/modules/usersq/content/TextField.qml
+index a0c247e..35e3ec4 100644
+--- a/src/modules/usersq/content/TextField.qml
++++ b/src/modules/usersq/content/TextField.qml
+@@ -8,6 +8,23 @@ import QtQuick.VirtualKeyboard
+ Controls.TextField {
+     id: control
+ 
++    // The look of the Tessel desktop's entries (see UserInput.qml)
++    color: "#eeeeee"
++    placeholderTextColor: "#7d818b"
++    selectionColor: Qt.rgba( 105 / 255, 167 / 255, 1, 0.30 )
++    selectedTextColor: "#eeeeee"
++    leftPadding: 10
++    rightPadding: 10
++    topPadding: 8
++    bottomPadding: 8
++    background: Rectangle {
++        implicitHeight: 36
++        radius: 6
++        color: control.enabled ? "#20232b" : "#1b1d23"
++        border.width: 1
++        border.color: control.activeFocus ? "#69a7ff" : ( control.hovered ? "#3a3e49" : "#2f333d" )
++    }
++
+     property int enterKeyAction: EnterKeyAction.None
+     readonly property bool enterKeyEnabled: enterKeyAction === EnterKeyAction.None || acceptableInput || inputMethodComposing
+ 

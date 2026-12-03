@@ -1,6 +1,6 @@
 Name:           calamares
 Version:        3.3.14
-Release:        145%{?dist}
+Release:        150%{?dist}
 Summary:        Installer from a live CD/DVD/USB to disk
 
 License:        GPL-3.0-or-later
@@ -17,6 +17,17 @@ Source12:        shellprocess.conf.sd
 Source13:        shellprocess.conf.htpc
 Source14:        shellprocess.conf.htpc.nv
 Source15:        orientation-check
+# Screenshots for the Official image's Desktop page (packagechooser@desktop)
+Source16:        desktop-tessel.png
+Source17:        desktop-kde.png
+Source18:        desktop-gnome.png
+# The installer in the look of the Tessel desktop: the sidebar, the
+# stylesheet and the stylesheet's icons, installed over the branding's own
+Source19:        nobara-sidebar.qml
+Source20:        nobara-stylesheet.qss
+Source21:        pan-down-symbolic.svg
+Source22:        pan-up-tessel.svg
+Source23:        check-symbolic.svg
 
 # Backports from upstream
 Source1001:       packages.tar.gz
@@ -66,6 +77,20 @@ Patch1023:       0019-drop-update-option-and-boot-kernel-eac.patch
 Patch1024:       0020-ext4-or-btrfs-only.patch
 # greetd setup without python3-toml, retired in Fedora 44
 Patch1025:       0021-greetd-config-without-python3-toml.patch
+# displaymanager: autologin and default session for the desktop chosen in
+# the installer (Official image: Tessel, KDE Plasma or GNOME)
+Patch1026:       0022-displaymanager-desktop-choice.patch
+# Drop the welcome page's media codec options (install codecs now, online,
+# or enable the codec repository for the next update, offline) and their
+# commands: installing codecs at install time can force updates to other
+# components, which can conflict once the image is older
+Patch1027:       0023-drop-media-codec-options.patch
+# The users page and the keyboard preview in the look of the Tessel desktop
+# (the rest of the installer is the branding's stylesheet.qss)
+Patch1028:       0024-tessel-look.patch
+# Boot installed systems with "quiet rhgb", as Anaconda does: without rhgb
+# (or splash) Plymouth shows only text, never the boot splash
+Patch1029:       0025-boot-splash-kernel-param.patch
 #Patch1007:       fixup_branding.patch
 
 # Fedora-specific changes
@@ -293,6 +318,10 @@ cd ../../
 %patch 1023 -p1
 %patch 1024 -p1
 %patch 1025 -p1
+%patch 1026 -p1
+%patch 1027 -p1
+%patch 1028 -p1
+%patch 1029 -p1
 
 
 
@@ -340,6 +369,20 @@ rm -f %{buildroot}%{_datadir}/locale/*/LC_MESSAGES/calamares-dummypythonqt.mo
 # 4:1 on the dark one (the deeper one for light backgrounds is 1.6:1 on dark)
 rsvg-convert -w 540 %{_datadir}/nobara-logos/nobara_darkbackground.svg \
   -o %{buildroot}%{_datadir}/calamares/branding/nobara_branding/nobara-logo.png
+
+# The Desktop page's screenshots: packagechooser looks up a relative
+# screenshot path in the branding directory
+for shot in %{SOURCE16} %{SOURCE17} %{SOURCE18}; do
+  install -m 0644 "$shot" %{buildroot}%{_datadir}/calamares/branding/nobara_branding/
+done
+
+# The look of the Tessel desktop: the QML sidebar (branding.desc's
+# "sidebar: qml") and the stylesheet, with the icons it names
+install -m 0644 %{SOURCE19} %{buildroot}%{_datadir}/calamares/branding/nobara_branding/calamares-sidebar.qml
+install -m 0644 %{SOURCE20} %{buildroot}%{_datadir}/calamares/branding/nobara_branding/stylesheet.qss
+for icon in %{SOURCE21} %{SOURCE22} %{SOURCE23}; do
+  install -m 0644 "$icon" %{buildroot}%{_datadir}/calamares/branding/nobara_branding/
+done
 
 # samegame (minigame while installing)
 tar -zxvf %{SOURCE2} -C  %{buildroot}%{_datadir}/calamares/branding/nobara_branding/
@@ -404,7 +447,7 @@ windowSize: 800px,520px
 
 windowPlacement: center
 
-sidebar: widget
+sidebar: qml
 
 navigation: widget
 
@@ -427,10 +470,10 @@ images:
     productIcon:         "$ICON"
 
 style:
-   SidebarBackground:    "#292F34"
-   SidebarText:          "#FFFFFF"
-   SidebarTextCurrent:    "#292F34"
-   SidebarBackgroundCurrent: "#760da6"
+   SidebarBackground:    "#0f1116"
+   SidebarText:          "#eeeeee"
+   SidebarTextCurrent:    "#eeeeee"
+   SidebarBackgroundCurrent: "#23324a"
 
 slideshow:               "samegame.qml"
 
@@ -473,6 +516,40 @@ EOF
 
 
 %changelog
+* Thu Dec 03 2026 Nobara Project <support@nobaraproject.org> - 3.3.14-150
+- grubcfg, bootloader: install with the kernel parameters "quiet rhgb", as
+  Anaconda does, instead of only "quiet": without rhgb (or splash) Plymouth
+  shows only text, so installed systems had no boot splash
+
+* Thu Dec 03 2026 Nobara Project <support@nobaraproject.org> - 3.3.14-149
+- Restyle the installer in the look of the Tessel desktop: a dark theme
+  (stylesheet.qss) with Tessel's #69a7ff accent, rounded fields, lists and
+  buttons, and Next as the accent button; a QML sidebar with the Nobara mark,
+  numbered steps (checked once done) and the current step as an accent pill.
+- users: the page, its fields and check boxes in the same look; keyboard: the
+  layout preview in the same colors (0024-tessel-look.patch). The virtual
+  keyboard icons are light for the dark page.
+
+* Thu Dec 03 2026 Nobara Project <support@nobaraproject.org> - 3.3.14-148
+- welcome: drop the media codec options and their "Internet connection found"
+  and "No Internet connection found" titles (and the ping that chose between
+  them). Installing codecs at install time can force updates to other
+  components, which can conflict once the image has aged. The shellprocess
+  configs (default and the HTPC/handheld variants) no longer run
+  nobara-sync install-codecs or enable nobara-pikaos-additional.
+
+* Thu Dec 03 2026 Nobara Project <support@nobaraproject.org> - 3.3.14-147
+- Branding: screenshots of Tessel, KDE Plasma and GNOME for the Official
+  image's Desktop page (desktop-tessel.png, desktop-kde.png,
+  desktop-gnome.png), in place of the page's default picture.
+
+* Wed Dec 02 2026 Nobara Project <support@nobaraproject.org> - 3.3.14-146
+- displaymanager: new desktopEnvironmentChoice setting. The desktop picked on
+  an installer page (a packagechooser storing its choice in GlobalStorage)
+  comes before defaultDesktopEnvironment, so autologin and the default
+  session use it. For the Official image's Desktop page (Tessel, KDE Plasma
+  or GNOME).
+
 * Sat Nov 14 2026 Nobara Project <support@nobaraproject.org> - 3.3.14-145
 - displaymanager: the greetd setup no longer needs python3-toml, which Fedora
   44 retired (fedora-obsolete-packages); it failed with "No module named toml"

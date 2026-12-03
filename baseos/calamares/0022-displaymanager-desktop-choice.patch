@@ -1,0 +1,111 @@
+Subject: displaymanager: use the desktop environment chosen in the installer
+
+The Nobara Official image installs Tessel, and its installer's Desktop page
+(packagechooser@desktop) can install KDE Plasma or GNOME instead. The
+display manager setup (autologin, default session) has to use the chosen
+desktop, not the image's: with *desktopEnvironmentChoice*, the id that the
+page stores in GlobalStorage selects a desktop environment entry, which
+comes before *defaultDesktopEnvironment*.
+
+--- a/src/modules/displaymanager/main.py
++++ b/src/modules/displaymanager/main.py
+@@ -217,6 +217,34 @@
+     return None
+ 
+ 
++def chosen_desktop_environment():
++    """
++    The desktop environment picked in the installer, if any.
++
++    *desktopEnvironmentChoice* names a GlobalStorage key (a packagechooser
++    with method *legacy* stores the id of the chosen item there) and maps
++    those ids to entries like *defaultDesktopEnvironment*. Returns the
++    entry for the chosen id, or None.
++    """
++    choice = libcalamares.job.configuration.get("desktopEnvironmentChoice", None)
++    if not isinstance(choice, dict):
++        return None
++    key = choice.get("globalStorageKey", None)
++    environments = choice.get("environments", None)
++    if not key or not isinstance(environments, dict):
++        return None
++    if not libcalamares.globalstorage.contains(key):
++        libcalamares.utils.debug("No desktop environment chosen ({!s} is not set)".format(key))
++        return None
++    chosen = libcalamares.globalstorage.value(key)
++    entry = environments.get(chosen, None)
++    if not isinstance(entry, dict):
++        libcalamares.utils.debug("Desktop environment {!r} has no entry, using the default".format(chosen))
++        return None
++    libcalamares.utils.debug("Desktop environment {!r} chosen".format(chosen))
++    return entry
++
++
+ class DisplayManager(metaclass=abc.ABCMeta):
+     """
+     Display Manager -- a base class for DM configuration.
+@@ -1062,9 +1090,12 @@
+             )
+         return None
+ 
+-    # Pick up remaining settings
+-    if "defaultDesktopEnvironment" in libcalamares.job.configuration:
++    # Pick up remaining settings. A desktop environment chosen in the
++    # installer comes before the configured default.
++    entry = chosen_desktop_environment()
++    if entry is None and "defaultDesktopEnvironment" in libcalamares.job.configuration:
+         entry = libcalamares.job.configuration["defaultDesktopEnvironment"]
++    if entry is not None:
+         default_desktop_environment = DesktopEnvironment(
+             entry["executable"], entry["desktopFile"]
+             )
+--- a/src/modules/displaymanager/displaymanager.conf
++++ b/src/modules/displaymanager/displaymanager.conf
+@@ -48,6 +48,24 @@
+ #    executable: "startkde"
+ #    desktopFile: "plasma"
+ 
++# A desktop environment chosen in the installer. *globalStorageKey* is
++# where the choice is stored: a packagechooser with method *legacy*
++# (instance packagechooser@desktop) stores the chosen item's id in
++# "packagechooser_desktop". *environments* maps those ids to entries
++# like *defaultDesktopEnvironment*. When the stored id has an entry, it
++# is used instead of *defaultDesktopEnvironment*; otherwise (nothing
++# chosen, or an id without an entry) *defaultDesktopEnvironment* is.
++#
++#desktopEnvironmentChoice:
++#    globalStorageKey: "packagechooser_desktop"
++#    environments:
++#        kde:
++#            executable: "/usr/bin/startplasma-wayland"
++#            desktopFile: "plasma"
++#        gnome:
++#            executable: "/usr/bin/gnome-session"
++#            desktopFile: "gnome"
++
+ #If true, try to ensure that the user, group, /var directory etc. for the
+ #display manager are set up correctly. This is normally done by the distribution
+ #packages, and best left to them. Therefore, it is disabled by default.
+--- a/src/modules/displaymanager/displaymanager.schema.yaml
++++ b/src/modules/displaymanager/displaymanager.schema.yaml
+@@ -18,6 +18,20 @@
+             executable: { type: string }
+             desktopFile: { type: string }
+         required: [ executable, desktopFile ]
++    desktopEnvironmentChoice:
++        type: object
++        properties:
++            globalStorageKey: { type: string }
++            environments:
++                type: object
++                additionalProperties:
++                    type: object
++                    properties:
++                        executable: { type: string }
++                        desktopFile: { type: string }
++                    required: [ executable, desktopFile ]
++        required: [ globalStorageKey, environments ]
++        additionalProperties: false
+     basicSetup: { type: boolean, default: false }
+     sysconfigSetup: { type: boolean, default: false }
+     greetd:
