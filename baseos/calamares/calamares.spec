@@ -1,6 +1,6 @@
 Name:           calamares
 Version:        3.3.14
-Release:        150%{?dist}
+Release:        151%{?dist}
 Summary:        Installer from a live CD/DVD/USB to disk
 
 License:        GPL-3.0-or-later
@@ -404,6 +404,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/calamares.desktop
 # generate the "auto" branding
 . %{_sysconfdir}/os-release
 
+# The name the installer shows (the sidebar, the welcome title, the last
+# page), without the release: the live image's os-release says only "Nobara".
+DISPLAYNAME="Nobara Linux"
+
 LOGO="%{_datadir}/calamares/branding/nobara_branding/nobara-logo.png"
 # The sidebar is dark: nobara-logos' mark, which is drawn for dark backgrounds
 SPRITE="%{_datadir}/icons/hicolor/256x256/apps/nobara-logo-icon.png"
@@ -456,8 +460,8 @@ strings:
     shortProductName:    "$NAME"
     version:             "$VERSION"
     shortVersion:        "$VERSION_ID"
-    versionedName:       "$NAME $VERSION_ID"
-    shortVersionedName:  "$NAME $VERSION_ID"
+    versionedName:       "$DISPLAYNAME"
+    shortVersionedName:  "$DISPLAYNAME"
     bootloaderEntryName: "$NAME"
 $HAVE_PRODUCTURL   productUrl:          "$PRODUCTURL"
 $HAVE_SUPPORTURL   supportUrl:          "$SUPPORTURL"
@@ -516,6 +520,10 @@ EOF
 
 
 %changelog
+* Thu Dec 03 2026 Nobara Project <support@nobaraproject.org> - 3.3.14-151
+- Branding: the installer calls the system "Nobara Linux" (sidebar, welcome
+  title, last page) instead of os-release's name and release ("Nobara 44")
+
 * Thu Dec 03 2026 Nobara Project <support@nobaraproject.org> - 3.3.14-150
 - grubcfg, bootloader: install with the kernel parameters "quiet rhgb", as
   Anaconda does, instead of only "quiet": without rhgb (or splash) Plymouth
