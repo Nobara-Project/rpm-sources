@@ -74,7 +74,7 @@
 Name:           mesa
 Summary:        Mesa graphics libraries
 Version:        26.3.1
-Release:        %autorelease
+Release:        3%{?dist}
 License:        MIT AND BSD-3-Clause AND SGI-B-2.0
 URL:            http://www.mesa3d.org
 
@@ -111,6 +111,11 @@ Patch30:        valve.patch
 
 # Local: Cyberpunk 2077 GPU hang on Adreno X1-85 (Snapdragon X Elite)
 Patch31:        0001-ir3-avoid-isam-for-SSBO-loads-on-Adreno-X1-85.patch
+
+# Local: linux-dmabuf v6 no longer sends main_device. Accept surface feedback
+# with a sampling tranche instead, or EGL and Vulkan WSI ignore the feedback
+# and direct scanout breaks (regression with Mesa 26.3.1)
+Patch32:        wayland-dmabuf-v6-feedback-direct-scanout.patch
 
 BuildRequires:  meson >= 1.3.0
 BuildRequires:  gcc
@@ -266,7 +271,7 @@ Provides:       libEGL-devel%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release}
 Summary:        Mesa-based DRI drivers
 Requires:       %{name}-filesystem%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release}
 Requires:       %{name}-libgbm%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release}
-Requires:       (%{name}-libgallium%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release} or %{name}-libgallium-freeworld%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release})
+Requires:       %{name}-libgallium%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release}
 %if 0%{?with_va}
 Recommends:     %{name}-va-drivers%{?_isa}
 %endif
@@ -284,6 +289,14 @@ Recommends:     %{name}-va-drivers%{?_isa}
 Provides:       %{name}-libgallium%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release}
 Obsoletes:      %{name}-va-drivers < %{?epoch:%{epoch}:}%{version}-%{release}
 Provides:       %{name}-va-drivers%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release}
+# Built with all video codecs: replaces the separate codec-enabled builds.
+Obsoletes:      %{name}-libgallium-freeworld < %{?epoch:%{epoch}:}%{version}-%{release}
+Provides:       %{name}-libgallium-freeworld = %{?epoch:%{epoch}:}%{version}-%{release}
+Provides:       %{name}-libgallium-freeworld%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release}
+Obsoletes:      %{name}-va-drivers-freeworld < %{?epoch:%{epoch}:}%{version}-%{release}
+Provides:       %{name}-va-drivers-freeworld = %{?epoch:%{epoch}:}%{version}-%{release}
+Provides:       %{name}-va-drivers-freeworld%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release}
+Obsoletes:      %{name}-vdpau-drivers-freeworld < %{?epoch:%{epoch}:}%{version}-%{release}
 
 %description libgallium
 %{summary}.
@@ -352,6 +365,10 @@ Requires:       vulkan%{_isa}
 Requires:       %{name}-filesystem%{?_isa}
 Obsoletes:      mesa-vulkan-devel < %{?epoch:%{epoch}:}%{version}-%{release}
 Conflicts:	mesa-vulkan-drivers-git
+# Built with all video codecs: replaces the separate codec-enabled build.
+Obsoletes:      %{name}-vulkan-drivers-freeworld < %{?epoch:%{epoch}:}%{version}-%{release}
+Provides:       %{name}-vulkan-drivers-freeworld = %{?epoch:%{epoch}:}%{version}-%{release}
+Provides:       %{name}-vulkan-drivers-freeworld%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release}
 
 %description vulkan-drivers
 The drivers with support for the Vulkan API.
@@ -429,7 +446,7 @@ rewrite_wrap_file rustc-hash
 
 %meson \
   -Dplatforms=x11,wayland \
-  -Dvideo-codecs=all_free \
+  -Dvideo-codecs=all \
 %if 0%{?with_hardware}
   -Dgallium-drivers=llvmpipe,virgl,nouveau%{?with_r300:,r300}%{?with_crocus:,crocus}%{?with_i915:,i915}%{?with_iris:,iris}%{?with_vmware:,svga}%{?with_radeonsi:,radeonsi}%{?with_r600:,r600}%{?with_asahi:,asahi}%{?with_freedreno:,freedreno}%{?with_etnaviv:,etnaviv}%{?with_tegra:,tegra}%{?with_vc4:,vc4}%{?with_v3d:,v3d}%{?with_lima:,lima}%{?with_panfrost:,panfrost}%{?with_vulkan_hw:,zink}%{?with_d3d12:,d3d12} \
 %else
@@ -745,6 +762,15 @@ ln -s libGLX_mesa.so.0 %{buildroot}%{_libdir}/libGLX_system.so.0
 %endif
 
 %changelog
+* Fri Dec 04 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 26.3.1-3
+- Fix direct scanout with linux-dmabuf v6 compositors: accept surface
+  feedback with a sampling tranche when main_device is not sent
+
+* Fri Dec 04 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 26.3.1-2
+- Build with all video codecs
+- Replace and obsolete mesa-libgallium-freeworld, mesa-va-drivers-freeworld
+  and mesa-vulkan-drivers-freeworld
+
 * Thu Nov 19 2026 LionHeartP <LionHeartP@proton.me> - 26.3.1-1
 - Update to 26.3.1
 
