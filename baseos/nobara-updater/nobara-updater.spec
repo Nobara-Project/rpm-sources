@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       7%{?dist}
+Release:       8%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -22,7 +22,6 @@ Requires: python3-psutil
 Requires: python3-requests
 Requires: python3-dnf
 Requires: python3-libdnf5 >= 5.4.3
-Requires: libdnf5-plugin-actions >= 5.4.3
 Requires: python3-packaging
 Requires: python3-tkinter
 Requires: python3-dasbus
@@ -48,7 +47,6 @@ Requires: rpm
 Requires: python3-rpm
 Requires: systemd
 Requires: util-linux
-Requires: vte291
 Requires: xdg-utils
 Requires: xprop
 Requires: libnotify
@@ -85,17 +83,12 @@ done
 %{python3_sitelib}/nobara_updater/
 %{_bindir}/nobara-sync
 %{_bindir}/nobara-updater
-%{_bindir}/nobara-codec-wizard
-%{_datadir}/applications/nobara-codec-wizard.desktop
-%{_datadir}/nobara-codec-wizard/
 %dir %{_datadir}/nobara-updater
 %doc %{_datadir}/nobara-updater/OFFLINE_UPDATES.md
 %doc %{_datadir}/nobara-updater/RECOVERY.md
 %doc %{_datadir}/nobara-updater/UPDATES.md
 %{_libexecdir}/nobara-update-worker
 %{_libexecdir}/nobara-update-reboot
-%{_libexecdir}/nobara-codec-guard
-%{_sysconfdir}/dnf/libdnf5-plugins/actions.d/nobara-codecs.actions
 %{_libexecdir}/nobara-update-notice
 %{_sysconfdir}/xdg/autostart/nobara-update-notice.desktop
 %{_libexecdir}/nobara-eac-enroll-notice
@@ -116,6 +109,17 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Fri Dec 04 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-8
+- Remove the Codec Wizard, nobara-sync install-codecs and the DNF codec guard.
+  Media codecs are now part of Nobara's default packages: the full-codec
+  FFmpeg, Mesa, GStreamer, libheif and VLC builds replace Fedora's -free and
+  the former -freeworld packages through RPM Obsoletes in normal updates.
+- Enable the Nobara media repository during updates when it is disabled, and
+  save the setting after installation.
+- nobara-sync install-codecs now exits with a message to use nobara-sync cli.
+  Codec Wizard worker actions from an older updater run as normal updates.
+- Drop the vte291 and libdnf5-plugin-actions dependencies, which only the
+  Codec Wizard and the codec guard used.
 * Thu Nov 12 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-1
 - Remove rsyslog and its rsyslog-* modules once, as with the move from SDDM:
   the journal keeps every message, and rsyslog's copies in /var/log grew
