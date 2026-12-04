@@ -3,7 +3,7 @@
 %global commit 2f2105eb694d82909346ca6cb9cd71d45626132d
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global build_timestamp %(date +"%Y%m%d")
-%global rel_build 2.git.%{build_timestamp}.%{shortcommit}%{?dist}
+%global rel_build 4.git.%{build_timestamp}.%{shortcommit}%{?dist}
 
 %ifnarch s390x
 %global with_hardware 1
@@ -116,6 +116,11 @@ Source17:       https://static.crates.io/crates/xml/%{rust_xml_ver}/download#/xm
 # Local: Cyberpunk 2077 GPU hang on Adreno X1-85 (Snapdragon X Elite)
 Patch31:        0001-ir3-avoid-isam-for-SSBO-loads-on-Adreno-X1-85.patch
 
+# Local: linux-dmabuf v6 no longer sends main_device. Accept surface feedback
+# with a sampling tranche instead, or EGL and Vulkan WSI ignore the feedback
+# and direct scanout breaks (regression with Mesa 26.3.1)
+Patch32:        wayland-dmabuf-v6-feedback-direct-scanout.patch
+
 BuildRequires:  meson >= 1.3.0
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
@@ -220,6 +225,10 @@ Obsoletes: 	mesa-vulkan-devel
 Obsoletes:      mesa-omx-drivers < %{?epoch:%{epoch}:}%{version}-%{release}
 Provides:       mesa-vulkan-drivers
 Provides:       mesa-vulkan-drivers%{?_isa}
+# Built with all video codecs: replaces the separate codec-enabled build.
+Obsoletes:      mesa-vulkan-drivers-git-freeworld < %{?epoch:%{epoch}:}%{version}-%{release}
+Provides:       mesa-vulkan-drivers-git-freeworld = %{?epoch:%{epoch}:}%{version}-%{release}
+Provides:       mesa-vulkan-drivers-git-freeworld%{?_isa} = %{?epoch:%{epoch}:}%{version}-%{release}
 
 %description
 %{summary}.
@@ -307,7 +316,7 @@ rewrite_wrap_file xml-rs xml
 
 %meson \
   -Dplatforms=x11,wayland \
-  -Dvideo-codecs=all_free \
+  -Dvideo-codecs=all \
 %if 0%{?with_hardware}
   -Dgallium-drivers=llvmpipe,virgl,nouveau%{?with_r300:,r300}%{?with_crocus:,crocus}%{?with_i915:,i915}%{?with_iris:,iris}%{?with_vmware:,svga}%{?with_radeonsi:,radeonsi}%{?with_r600:,r600}%{?with_freedreno:,freedreno}%{?with_etnaviv:,etnaviv}%{?with_tegra:,tegra}%{?with_vc4:,vc4}%{?with_v3d:,v3d}%{?with_lima:,lima}%{?with_panfrost:,panfrost}%{?with_vulkan_hw:,zink} \
 %else
@@ -566,6 +575,14 @@ rm -Rf %{buildroot}%{_datadir}/drirc.d/00-radv-defaults.conf
 %endif
 
 %changelog
+* Fri Dec 04 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 27.0.0-4
+- Fix direct scanout with linux-dmabuf v6 compositors: accept surface
+  feedback with a sampling tranche when main_device is not sent
+
+* Fri Dec 04 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 27.0.0-3
+- Build with all video codecs
+- Replace and obsolete mesa-vulkan-drivers-git-freeworld
+
 * Thu Nov 19 2026 LionHeartP <LionHeartP@proton.me> - 27.0.0-2
 - Update to latest commit
 

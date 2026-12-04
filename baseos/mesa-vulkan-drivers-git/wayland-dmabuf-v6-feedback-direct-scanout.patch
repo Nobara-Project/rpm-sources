@@ -1,0 +1,66 @@
+diff --git a/src/egl/drivers/dri2/platform_wayland.c b/src/egl/drivers/dri2/platform_wayland.c
+index d33c2090d3e..b7dc09538c1 100644
+--- a/src/egl/drivers/dri2/platform_wayland.c
++++ b/src/egl/drivers/dri2/platform_wayland.c
+@@ -1215,11 +1215,28 @@ create_dri_image_from_dmabuf_feedback(struct dri2_egl_surface *dri2_surf,
+                                       uint64_t *surf_modifiers,
+                                       int surf_modifiers_count)
+ {
++   struct dri2_egl_display *dri2_dpy =
++      dri2_egl_display(dri2_surf->base.Resource.Display);
+    uint32_t flags;
+ 
+-   /* We don't have valid dma-buf feedback, so return */
+-   if (dri2_surf->dmabuf_feedback.main_device == 0)
++   /* linux-dmabuf v6 no longer sends main_device. Instead, valid feedback must contain at least one sampling tranche. */
++   if (zwp_linux_dmabuf_v1_get_version(dri2_dpy->wl_dmabuf) >= 6) {
++      bool has_sampling_tranche = false;
++
++      util_dynarray_foreach(&dri2_surf->dmabuf_feedback.tranches,
++                            struct dmabuf_feedback_tranche, tranche) {
++         if (tranche->flags &
++            ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_SAMPLING) {
++            has_sampling_tranche = true;
++            break;
++         }
++      }
++
++      if (!has_sampling_tranche)
++         return;
++   } else if (dri2_surf->dmabuf_feedback.main_device == 0) {
+       return;
++   }
+ 
+    /* Iterates through the dma-buf feedback to pick a new set of modifiers. The
+     * tranches are sent in descending order of preference by the compositor, so
+diff --git a/src/vulkan/wsi/wsi_common_wayland.c b/src/vulkan/wsi/wsi_common_wayland.c
+index 8a1e86f432e..98ed5b4649e 100644
+--- a/src/vulkan/wsi/wsi_common_wayland.c
++++ b/src/vulkan/wsi/wsi_common_wayland.c
+@@ -2359,9 +2359,24 @@ pick_format_from_surface_dmabuf_feedback(struct wsi_wl_surface *wsi_wl_surface,
+ {
+    struct wsi_wl_format *f = NULL;
+ 
+-   /* If the main_device was not advertised, we don't have valid feedback */
+-   if (wsi_wl_surface->dmabuf_feedback.main_device == 0)
++   /* linux-dmabuf v6 no longer sends main_device. Instead, valid feedback must contain at least one sampling tranche. */
++   if (zwp_linux_dmabuf_v1_get_version(wsi_wl_surface->display->wl_dmabuf) >= 6) {
++      bool has_sampling_tranche = false;
++
++      util_dynarray_foreach(&wsi_wl_surface->dmabuf_feedback.tranches,
++                            struct dmabuf_feedback_tranche, tranche) {
++         if (tranche->flags &
++             ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_SAMPLING) {
++            has_sampling_tranche = true;
++            break;
++         }
++      }
++
++      if (!has_sampling_tranche)
++         return NULL;
++   } else if (wsi_wl_surface->dmabuf_feedback.main_device == 0) {
+       return NULL;
++   }
+ 
+    util_dynarray_foreach(&wsi_wl_surface->dmabuf_feedback.tranches,
+                          struct dmabuf_feedback_tranche, tranche) {
