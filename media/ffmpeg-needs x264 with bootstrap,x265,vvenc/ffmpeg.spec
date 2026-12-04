@@ -1,10 +1,8 @@
 # TODO: add make test to %%check section
 
-%if 0%{?fedora} >= 37 || 0%{?rhel} >= 9
-%bcond_without libavcodec_freeworld
-%else
+# The full build replaces Fedora's ffmpeg-free packages, so the
+# libavcodec-freeworld overlay for them is no longer built.
 %bcond_with libavcodec_freeworld
-%endif
 
 %ifarch %{ix86} %{arm}
 # Fails due to asm issue
@@ -90,7 +88,7 @@ ExclusiveArch: armv7hnl
 Summary:        Digital VCR and streaming server
 Name:           ffmpeg%{?flavor}
 Version:        8.1.3
-Release:        2%{?dist}
+Release:        4%{?dist}
 License:        %{ffmpeg_license}
 URL:            https://ffmpeg.org/
 %if 0%{?date}
@@ -107,7 +105,12 @@ Patch0:         ffmpeg-chromium.patch
 Patch2:         ffmpeg-allow-fdk-aac-free.patch
 # fix build with openapv >= 1.1
 Patch3:         https://code.ffmpeg.org/FFmpeg/FFmpeg/commit/0880196367273612c3113279438b4b999045d123.patch#/ffmpeg-openapv1.1.patch
-Conflicts:      %{name}-free
+# This full build replaces Fedora's ffmpeg-free packages. The Obsoletes are
+# unversioned on purpose: Fedora keeps updating ffmpeg-free, often to a higher
+# release than this build, and it must not replace this build again.
+Obsoletes:      %{name}-free
+Provides:       %{name}-free = %{version}-%{release}
+Provides:       %{name}-free%{?_isa} = %{version}-%{release}
 Provides:       %{name}-bin = %{version}-%{release}
 Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
 
@@ -242,15 +245,29 @@ and video, MPEG4, h263, ac3, asf, avi, real, mjpeg, and flash.
 
 %package        libs
 Summary:        Libraries for %{name}
-Conflicts:      libavcodec-free
-Conflicts:      libavfilter-free
-Conflicts:      libavformat-free
-Conflicts:      libavutil-free
-Conflicts:      libswresample-free
-Conflicts:      libswscale-free
+Obsoletes:      libavcodec-free
+Provides:       libavcodec-free = %{version}-%{release}
+Provides:       libavcodec-free%{?_isa} = %{version}-%{release}
+Obsoletes:      libavfilter-free
+Provides:       libavfilter-free = %{version}-%{release}
+Provides:       libavfilter-free%{?_isa} = %{version}-%{release}
+Obsoletes:      libavformat-free
+Provides:       libavformat-free = %{version}-%{release}
+Provides:       libavformat-free%{?_isa} = %{version}-%{release}
+Obsoletes:      libavutil-free
+Provides:       libavutil-free = %{version}-%{release}
+Provides:       libavutil-free%{?_isa} = %{version}-%{release}
+Obsoletes:      libswresample-free
+Provides:       libswresample-free = %{version}-%{release}
+Provides:       libswresample-free%{?_isa} = %{version}-%{release}
+Obsoletes:      libswscale-free
+Provides:       libswscale-free = %{version}-%{release}
+Provides:       libswscale-free%{?_isa} = %{version}-%{release}
 %{?_with_vmaf:Recommends:     vmaf-models}
-Provides: libavcodec-freeworld = %{version}-1
-Provides: libavcodec-freeworld%{?_isa} = %{version}-1
+# libavcodec-freeworld was an overlay for Fedora's libavcodec-free.
+Obsoletes:      libavcodec-freeworld < %{version}-%{release}
+Provides:       libavcodec-freeworld = %{version}-%{release}
+Provides:       libavcodec-freeworld%{?_isa} = %{version}-%{release}
 
 %description    libs
 FFmpeg is a complete and free Internet live audio and video
@@ -261,7 +278,9 @@ This package contains the libraries for %{name}
 
 %package     -n libavdevice%{?flavor}
 Summary:        Special devices muxing/demuxing library
-Conflicts:      libavdevice-free
+Obsoletes:      libavdevice-free
+Provides:       libavdevice-free = %{version}-%{release}
+Provides:       libavdevice-free%{?_isa} = %{version}-%{release}
 Requires:       %{name}-libs%{_isa} = %{version}-%{release}
 
 %description -n libavdevice%{?flavor}
@@ -271,7 +290,32 @@ devices, audio capture and playback etc.
 
 %package        devel
 Summary:        Development package for %{name}
-Conflicts:      %{name}-free-devel
+# Each -free-devel package requires its exact -free library, so they are
+# replaced as well, or they would hold the -free libraries in place.
+Obsoletes:      ffmpeg-free-devel
+Provides:       ffmpeg-free-devel = %{version}-%{release}
+Provides:       ffmpeg-free-devel%{?_isa} = %{version}-%{release}
+Obsoletes:      libavcodec-free-devel
+Provides:       libavcodec-free-devel = %{version}-%{release}
+Provides:       libavcodec-free-devel%{?_isa} = %{version}-%{release}
+Obsoletes:      libavfilter-free-devel
+Provides:       libavfilter-free-devel = %{version}-%{release}
+Provides:       libavfilter-free-devel%{?_isa} = %{version}-%{release}
+Obsoletes:      libavformat-free-devel
+Provides:       libavformat-free-devel = %{version}-%{release}
+Provides:       libavformat-free-devel%{?_isa} = %{version}-%{release}
+Obsoletes:      libavutil-free-devel
+Provides:       libavutil-free-devel = %{version}-%{release}
+Provides:       libavutil-free-devel%{?_isa} = %{version}-%{release}
+Obsoletes:      libswresample-free-devel
+Provides:       libswresample-free-devel = %{version}-%{release}
+Provides:       libswresample-free-devel%{?_isa} = %{version}-%{release}
+Obsoletes:      libswscale-free-devel
+Provides:       libswscale-free-devel = %{version}-%{release}
+Provides:       libswscale-free-devel%{?_isa} = %{version}-%{release}
+Obsoletes:      libavdevice-free-devel
+Provides:       libavdevice-free-devel = %{version}-%{release}
+Provides:       libavdevice-free-devel%{?_isa} = %{version}-%{release}
 Requires:       %{name}-libs%{_isa} = %{version}-%{release}
 Requires:       libavdevice%{?flavor}%{_isa} = %{version}-%{release}
 Requires:       pkgconfig
@@ -545,6 +589,11 @@ cp -pa %{buildroot}%{_libdir}/libavcodec.so.* \
 
 
 %changelog
+* Fri Dec 04 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 8.1.3-4
+- Replace and obsolete Fedora's ffmpeg-free, lib*-free and their -devel packages
+- Drop the libavcodec-freeworld overlay; ffmpeg-libs obsoletes it
+- Release 4: Fedora's ffmpeg source package (ffmpeg-free) is at 8.1.3-3
+
 * Mon Nov 23 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 8.1.3-2
 - rebuild for openapv 1.1.3
 - fix build with openapv >= 1.1
