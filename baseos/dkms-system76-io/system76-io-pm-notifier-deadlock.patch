@@ -1,0 +1,21 @@
+diff --git a/system76-io.c b/system76-io.c
+index 40b655f..facba70 100644
+--- a/system76-io.c
++++ b/system76-io.c
+@@ -251,12 +251,14 @@ static void io_disconnect(struct usb_interface *interface) {
+     io_dev = usb_get_intfdata(interface);
+ 
+     if (io_dev) {
+-        mutex_lock(&io_dev->lock);
+-
+ #ifdef CONFIG_PM_SLEEP
++        // Not under the lock: io_pm() takes it from the notifier chain,
++        // which unregister_pm_notifier() waits for
+         unregister_pm_notifier(&io_dev->pm_notifier);
+ #endif
+ 
++        mutex_lock(&io_dev->lock);
++
+         hwmon_device_unregister(io_dev->hwmon_dev);
+ 
+         device_remove_file(&interface->dev, &dev_attr_revision);
