@@ -76,7 +76,8 @@ matter for daily use:
 - **It only loads kernel drivers signed by Nobara.** That's the drivers that
   come with the kernel, and Nobara's signed builds of the drivers listed in
   [Kernel modules](#kernel-modules) (NVIDIA, Xbox controllers, Razer, racing
-  wheels, DisplayLink, r8125, nct6687d, and ZFS on the LTS kernel).
+  wheels, DisplayLink, r8125, nct6687d, MSI and Acer laptop controls,
+  System76 Thelio fan control, and ZFS on the LTS kernel).
   Drivers that DKMS or akmods build on your computer don't load in it, even
   if their key is enrolled.
 - **Some tools don't work in it**, because they need to change the running
@@ -338,6 +339,9 @@ For every EAC kernel there are signed packages of these drivers:
 | `kmod-evdi-signed-<kernel>` | `displaylink` (DisplayLink docks and USB displays) |
 | `kmod-r8125-signed-<kernel>` | `dkms-r8125` (Realtek RTL8125 2.5GbE) |
 | `kmod-nct6687d-signed-<kernel>` | `nct6687d` (Nuvoton NCT6687-R sensors, MSI boards) |
+| `kmod-msi-ec-signed-<kernel>` | `dkms-msi-ec` (MSI laptop embedded controller) |
+| `kmod-linuwu-sense-signed-<kernel>` | `dkms-linuwu-sense` (Acer Predator and Nitro laptops) |
+| `kmod-system76-io-signed-<kernel>` | `dkms-system76-io` (System76 Thelio Io board fan control) |
 | `kmod-zfs-signed-<kernel>` | `zfs-dkms` (OpenZFS, from the OpenZFS repository). **LTS EAC kernel only** |
 
 **ZFS needs the LTS kernel.** OpenZFS releases support new mainline kernels

@@ -1,6 +1,6 @@
 Name:           nobara-eac
 Version:        1.2
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Boot entries and Secure Boot keys for the Nobara Easy Anti-Cheat kernel
 License:        MIT
 URL:            https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2
@@ -124,6 +124,12 @@ fi
 %{_datadir}/nobara/eac/nobara-eac-signer.crt
 
 %changelog
+* Mon Dec 07 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 1.2-3
+- Install and wait for the Nobara-signed builds of dkms-msi-ec,
+  dkms-linuwu-sense and the new dkms-system76-io (System76 Thelio Io board),
+  like the other drivers: the EAC kernel didn't get the msi-ec and
+  linuwu-sense signed builds, so those drivers didn't load in it
+
 * Wed Nov 04 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 1.2-2
 - Skip DKMS and akmods for the EAC kernel when it is installed: it has no
   development files, so DKMS printed "Your kernel headers ... cannot be found"
