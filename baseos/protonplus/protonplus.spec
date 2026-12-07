@@ -1,8 +1,8 @@
-%global 	SHA256SUM0 d259e6f5ee04d20bf2adb80a0d1207a9b5dd9b77a1f7bbf8c0042535942f6583
+%global 	SHA256SUM0 cbc7ab2235d60ccc32aa17680aeb98ebba27a59519eb464b78b3237931a1be0f
 %define         appid com.vysp3r.ProtonPlus
 
 Name:           protonplus
-Version:        0.6.9
+Version:        0.6.10
 Release:        1%{?dist}
 Summary:        Simple and powerful manager for Wine, Proton, DXVK and VKD3D
 
@@ -80,6 +80,9 @@ appstream-util validate-relax --nonet \
 
 
 %changelog
+* Sun Dec 06 2026 LionHeartP <LionHeartP@proton.me> - 0.6.10-1
+- new upstream version v0.6.10
+
 * Sat Nov 28 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.9-1
 - new upstream version v0.6.9
 
