@@ -1,63 +1,153 @@
-Add xpadneo Xbox Wireless Controller driver for Bluetooth support
+From 9da3b9646430d29f9ae05591e3fbd5ad7ddc062f Mon Sep 17 00:00:00 2001
+From: GloriousEggroll <gloriouseggroll@gmail.com>
+Date: Mon, 7 Dec 2026 16:22:20 -0500
+Subject: [PATCH] Add xpadneo Xbox Wireless Controller driver for Bluetooth
+ support
 
-This patch integrates the xpadneo driver (38c904b) into the kernel tree.
+This patch integrates the xpadneo driver (v0.11-pre-133-g84e2ce7) into the kernel tree.
 xpadneo provides advanced support for Xbox One S/X, Series X|S, and Elite
 controllers connected via Bluetooth, including force feedback, battery
 reporting, and profile switching.
 
 Signed-off-by: GloriousEggroll <gloriouseggroll@gmail.com>
 ---
+ drivers/hid/Kconfig             |   1 +
+ drivers/hid/Makefile            |   2 +
+ drivers/hid/hid-microsoft.c     |   2 +
+ drivers/hid/xpadneo/Kconfig     |  20 +
+ drivers/hid/xpadneo/Makefile    |  18 +
+ drivers/hid/xpadneo/compat.h    |  90 +++++
+ drivers/hid/xpadneo/consumer.c  |  34 ++
+ drivers/hid/xpadneo/core.c      | 396 +++++++++++++++++++
+ drivers/hid/xpadneo/debug.c     | 210 ++++++++++
+ drivers/hid/xpadneo/device.c    | 410 ++++++++++++++++++++
+ drivers/hid/xpadneo/events.c    | 661 ++++++++++++++++++++++++++++++++
+ drivers/hid/xpadneo/helpers.h   |  38 ++
+ drivers/hid/xpadneo/keyboard.c  |  46 +++
+ drivers/hid/xpadneo/mappings.c  | 183 +++++++++
+ drivers/hid/xpadneo/mouse.c     | 283 ++++++++++++++
+ drivers/hid/xpadneo/power.c     | 191 +++++++++
+ drivers/hid/xpadneo/quirks.c    | 217 +++++++++++
+ drivers/hid/xpadneo/rumble.c    | 523 +++++++++++++++++++++++++
+ drivers/hid/xpadneo/synthetic.c |  81 ++++
+ drivers/hid/xpadneo/xpadneo.h   | 284 ++++++++++++++
+ 20 files changed, 3690 insertions(+)
+ create mode 100644 drivers/hid/xpadneo/Kconfig
+ create mode 100644 drivers/hid/xpadneo/Makefile
+ create mode 100644 drivers/hid/xpadneo/compat.h
+ create mode 100644 drivers/hid/xpadneo/consumer.c
+ create mode 100644 drivers/hid/xpadneo/core.c
+ create mode 100644 drivers/hid/xpadneo/debug.c
+ create mode 100644 drivers/hid/xpadneo/device.c
+ create mode 100644 drivers/hid/xpadneo/events.c
+ create mode 100644 drivers/hid/xpadneo/helpers.h
+ create mode 100644 drivers/hid/xpadneo/keyboard.c
+ create mode 100644 drivers/hid/xpadneo/mappings.c
+ create mode 100644 drivers/hid/xpadneo/mouse.c
+ create mode 100644 drivers/hid/xpadneo/power.c
+ create mode 100644 drivers/hid/xpadneo/quirks.c
+ create mode 100644 drivers/hid/xpadneo/rumble.c
+ create mode 100644 drivers/hid/xpadneo/synthetic.c
+ create mode 100644 drivers/hid/xpadneo/xpadneo.h
 
-diff -Naur linux-clean/drivers/hid/hid-microsoft.c linux-patched/drivers/hid/hid-microsoft.c
---- linux-clean/drivers/hid/hid-microsoft.c	2026-09-08 13:33:16.000000000 +0300
-+++ linux-patched/drivers/hid/hid-microsoft.c	2026-09-09 07:28:18.023680376 +0300
-@@ -447,18 +447,8 @@
- 	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, 0x091B),
- 		.driver_data = MS_SURFACE_DIAL },
- 
--	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, USB_DEVICE_ID_MS_XBOX_CONTROLLER_MODEL_1708),
--		.driver_data = MS_QUIRK_FF },
--	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, USB_DEVICE_ID_MS_XBOX_CONTROLLER_MODEL_1708_BLE),
--		.driver_data = MS_QUIRK_FF },
--	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, USB_DEVICE_ID_MS_XBOX_CONTROLLER_MODEL_1914),
--		.driver_data = MS_QUIRK_FF },
--	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, USB_DEVICE_ID_MS_XBOX_CONTROLLER_MODEL_1797),
--		.driver_data = MS_QUIRK_FF },
--	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, USB_DEVICE_ID_MS_XBOX_CONTROLLER_MODEL_1797_BLE),
--		.driver_data = MS_QUIRK_FF },
--	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, USB_DEVICE_ID_8BITDO_SN30_PRO_PLUS),
--		.driver_data = MS_QUIRK_FF },
-+
-+	/* Xbox controller entries removed - handled by hid-xpadneo driver */
- 	{ }
- };
- MODULE_DEVICE_TABLE(hid, ms_devices);
-diff -Naur linux-clean/drivers/hid/Kconfig linux-patched/drivers/hid/Kconfig
---- linux-clean/drivers/hid/Kconfig	2026-09-09 07:26:32.370528166 +0300
-+++ linux-patched/drivers/hid/Kconfig	2026-09-09 07:28:18.022866385 +0300
-@@ -1526,6 +1526,9 @@
+diff --git a/drivers/hid/Kconfig b/drivers/hid/Kconfig
+index 813c6cc..0309b6b 100644
+--- a/drivers/hid/Kconfig
++++ b/drivers/hid/Kconfig
+@@ -1559,6 +1559,7 @@ source "drivers/hid/ipts/Kconfig"
  
  source "drivers/hid/ithc/Kconfig"
  
-+
 +source "drivers/hid/xpadneo/Kconfig"
-+
  endif # HID
  
  # USB support may be used with HID disabled
-diff -Naur linux-clean/drivers/hid/Makefile linux-patched/drivers/hid/Makefile
---- linux-clean/drivers/hid/Makefile	2026-09-09 07:26:32.370603606 +0300
-+++ linux-patched/drivers/hid/Makefile	2026-09-09 07:28:18.023300586 +0300
-@@ -196,3 +196,5 @@
+diff --git a/drivers/hid/Makefile b/drivers/hid/Makefile
+index 0f9956d..3ad4610 100644
+--- a/drivers/hid/Makefile
++++ b/drivers/hid/Makefile
+@@ -197,3 +197,5 @@ obj-$(CONFIG_INTEL_THC_HID)     += intel-thc-hid/
  
  obj-$(CONFIG_HID_IPTS)          += ipts/
  obj-$(CONFIG_HID_ITHC)          += ithc/
 +
 +obj-$(CONFIG_HID_XPADNEO)	+= xpadneo/
-diff -Naur linux-clean/drivers/hid/xpadneo/compat.h linux-patched/drivers/hid/xpadneo/compat.h
---- linux-clean/drivers/hid/xpadneo/compat.h	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/compat.h	2026-09-09 07:27:35.536904205 +0300
-@@ -0,0 +1,53 @@
+diff --git a/drivers/hid/hid-microsoft.c b/drivers/hid/hid-microsoft.c
+index a7d3493..31f97a2 100644
+--- a/drivers/hid/hid-microsoft.c
++++ b/drivers/hid/hid-microsoft.c
+@@ -424,6 +424,7 @@ static const struct hid_device_id ms_devices[] = {
+ 	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, 0x091B),
+ 		.driver_data = MS_SURFACE_DIAL },
+ 
++#if !defined(CONFIG_HID_XPADNEO) && !defined(CONFIG_HID_XPADNEO_MODULE)
+ 	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, USB_DEVICE_ID_MS_XBOX_CONTROLLER_MODEL_1708),
+ 		.driver_data = MS_QUIRK_FF },
+ 	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, USB_DEVICE_ID_MS_XBOX_CONTROLLER_MODEL_1708_BLE),
+@@ -436,6 +437,7 @@ static const struct hid_device_id ms_devices[] = {
+ 		.driver_data = MS_QUIRK_FF },
+ 	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, USB_DEVICE_ID_8BITDO_SN30_PRO_PLUS),
+ 		.driver_data = MS_QUIRK_FF },
++#endif
+ 	{ }
+ };
+ MODULE_DEVICE_TABLE(hid, ms_devices);
+diff --git a/drivers/hid/xpadneo/Kconfig b/drivers/hid/xpadneo/Kconfig
+new file mode 100644
+index 0000000..0306012
+--- /dev/null
++++ b/drivers/hid/xpadneo/Kconfig
+@@ -0,0 +1,20 @@
++# SPDX-License-Identifier: GPL-2.0-only
++config HID_XPADNEO
++	tristate "Xbox Wireless Controller Bluetooth support (xpadneo)"
++	depends on HID && BT_HIDP
++	help
++	  Support for Xbox One S/X, Xbox Series X|S, and Xbox Elite Series 2
++	  controllers connected via Bluetooth.
++
++	  This driver provides advanced features including:
++	  - Force feedback (rumble) support for main and trigger motors
++	  - Battery level reporting
++	  - Profile switching (Elite controllers)
++	  - Mouse mode emulation
++	  - Improved button mappings
++
++	  This driver will be preferred over the generic HID driver for
++	  Xbox controllers connected via Bluetooth.
++
++	  To compile this driver as a module, choose M here: the module
++	  will be called hid-xpadneo.
+diff --git a/drivers/hid/xpadneo/Makefile b/drivers/hid/xpadneo/Makefile
+new file mode 100644
+index 0000000..43ccfc7
+--- /dev/null
++++ b/drivers/hid/xpadneo/Makefile
+@@ -0,0 +1,18 @@
++# SPDX-License-Identifier: GPL-2.0-only
++
++ccflags-y += -DVERSION=v0.11-pre-133-g84e2ce7
++obj-$(CONFIG_HID_XPADNEO) += hid-xpadneo.o
++
++hid-xpadneo-y += \
++	consumer.o \
++	core.o \
++	debug.o \
++	device.o \
++	events.o \
++	keyboard.o \
++	mappings.o \
++	mouse.o \
++	power.o \
++	quirks.o \
++	rumble.o \
++	synthetic.o
+diff --git a/drivers/hid/xpadneo/compat.h b/drivers/hid/xpadneo/compat.h
+new file mode 100644
+index 0000000..48c6a6b
+--- /dev/null
++++ b/drivers/hid/xpadneo/compat.h
+@@ -0,0 +1,90 @@
 +/* SPDX-License-Identifier: GPL-2.0-only */
 +
 +/*
@@ -69,7 +159,44 @@ diff -Naur linux-clean/drivers/hid/xpadneo/compat.h linux-patched/drivers/hid/xp
 +#ifndef COMPAT_H
 +#define COMPAT_H
 +
++#include <linux/spinlock.h>
 +#include <linux/version.h>
++
++/* v6.5: guard() and scoped_guard() from linux/cleanup.h, only used for spinlock_irqsave */
++#ifndef scoped_guard
++struct xpadneo_spinlock_guard {
++	spinlock_t *lock;
++	unsigned long flags;
++};
++
++static inline struct xpadneo_spinlock_guard xpadneo_spinlock_guard_lock(spinlock_t *lock)
++{
++	struct xpadneo_spinlock_guard guard = { .lock = lock };
++
++	spin_lock_irqsave(guard.lock, guard.flags);
++	return guard;
++}
++
++static inline void xpadneo_spinlock_guard_unlock(struct xpadneo_spinlock_guard *guard)
++{
++	spin_unlock_irqrestore(guard->lock, guard->flags);
++}
++
++#define __xpadneo_guard_spinlock_irqsave(var, lock) \
++	struct xpadneo_spinlock_guard var \
++	__attribute__((cleanup(xpadneo_spinlock_guard_unlock))) = xpadneo_spinlock_guard_lock(lock)
++
++/* guard(spinlock_irqsave)(&lock) holds the lock until the end of the scope */
++#define xpadneo_guard_spinlock_irqsave(lock) \
++	__xpadneo_guard_spinlock_irqsave(__UNIQUE_ID(guard), lock)
++#define guard(name) xpadneo_guard_##name
++
++/* scoped_guard(spinlock_irqsave, &lock) holds the lock for the following statement */
++#define xpadneo_scoped_guard_spinlock_irqsave(lock) \
++	for (__xpadneo_guard_spinlock_irqsave(__guard, lock), *__done = NULL; !__done; \
++	     __done = (void *)1)
++#define scoped_guard(name, args...) xpadneo_scoped_guard_##name(args)
++#endif
 +
 +/* v4.19: ida_simple_{get,remove}() have been replaced */
 +#if KERNEL_VERSION(4, 19, 0) >= LINUX_VERSION_CODE
@@ -111,9 +238,11 @@ diff -Naur linux-clean/drivers/hid/xpadneo/compat.h linux-patched/drivers/hid/xp
 +#endif
 +
 +#endif
-diff -Naur linux-clean/drivers/hid/xpadneo/consumer.c linux-patched/drivers/hid/xpadneo/consumer.c
---- linux-clean/drivers/hid/xpadneo/consumer.c	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/consumer.c	2026-09-09 07:27:35.536964085 +0300
+diff --git a/drivers/hid/xpadneo/consumer.c b/drivers/hid/xpadneo/consumer.c
+new file mode 100644
+index 0000000..0fcfb4b
+--- /dev/null
++++ b/drivers/hid/xpadneo/consumer.c
 @@ -0,0 +1,34 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +
@@ -149,10 +278,12 @@ diff -Naur linux-clean/drivers/hid/xpadneo/consumer.c linux-patched/drivers/hid/
 +{
 +	xpadneo_synthetic_remove(xdata, "consumer control", &xdata->consumer);
 +}
-diff -Naur linux-clean/drivers/hid/xpadneo/core.c linux-patched/drivers/hid/xpadneo/core.c
---- linux-clean/drivers/hid/xpadneo/core.c	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/core.c	2026-09-09 07:27:52.814849331 +0300
-@@ -0,0 +1,354 @@
+diff --git a/drivers/hid/xpadneo/core.c b/drivers/hid/xpadneo/core.c
+new file mode 100644
+index 0000000..2649db8
+--- /dev/null
++++ b/drivers/hid/xpadneo/core.c
+@@ -0,0 +1,396 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +
 +/*
@@ -184,19 +315,17 @@ diff -Naur linux-clean/drivers/hid/xpadneo/core.c linux-patched/drivers/hid/xpad
 +MODULE_LICENSE("GPL");
 +MODULE_AUTHOR("Florian Dollinger <dollinger.florian@gmx.de>");
 +MODULE_AUTHOR("Kai Krakow <kai@kaishome.de>");
-+MODULE_DESCRIPTION("Linux kernel driver for Xbox ONE S+ gamepads (Bluetooth), including rumble");
++MODULE_DESCRIPTION("Linux kernel driver for XBOX compatible gamepads");
 +MODULE_VERSION(XPADNEO_VERSION);
 +MODULE_SOFTDEP("pre: uhid");
 +
 +static DEFINE_IDA(xpadneo_core_device_id_allocator);
 +
-+static bool param_enable_pid_spoof = false;
++static bool param_enable_pid_spoof;
 +module_param_named(enable_pid_spoof, param_enable_pid_spoof, bool, 0444);
 +MODULE_PARM_DESC(enable_pid_spoof,
-+		 "(bool) Enable PID/version spoofing and Linux gamepad spec compliance mode (default: disabled). "
-+		 "When enabled: pretends to be Xbox 360, applies HID descriptor mods, uses strict button mapping. "
-+		 "When disabled (default): uses real PID, native firmware layout, works with Steam Input and Wine/Proton. "
-+		 "Only enable for legacy SDL2 (<2.28) games that need Xbox 360 emulation.");
++		 "(bool) Pretend to be an Xbox 360 controller (045E:028E) for SDL2 older than 2.28. "
++		 "0: use the real controller IDs (default), 1: spoof.");
 +
 +bool xpadneo_param_enable_pid_spoof(void)
 +{
@@ -207,26 +336,36 @@ diff -Naur linux-clean/drivers/hid/xpadneo/core.c linux-patched/drivers/hid/xpad
 +#define USB_VENDOR_ID_MICROSOFT 0x045e
 +#endif
 +
++#ifndef USB_VENDOR_ID_ASUSTEK
++#define USB_VENDOR_ID_ASUSTEK 0x0b05
++#endif
++
++/* driver_data stores XPADNEO_DEVFLAG_* flags */
 +static const struct hid_device_id core_devices[] = {
-+	/* XBOX ONE S (1708) gen 1: Windows BT mode; also used by third-party controllers */
++	/* XBOX ONE S / X */
 +	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, 0x02E0) },
-+	/* XBOX ONE S (1708) gen 2: Linux/Android BT mode */
-+	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, 0x02FD),
-+	 .driver_data = XPADNEO_QUIRK_LINUX_BUTTONS },
-+	/* XBOX ONE S (1708) gen 3: BLE mode */
++	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, 0x02FD) },
 +	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, 0x0B20),
-+	 .driver_data = XPADNEO_QUIRK_LINUX_BUTTONS | XPADNEO_QUIRK_SHARE_BUTTON },
++	 .driver_data = XPADNEO_DEVFLAG_CAP_SHARE_BUTTON },
 +
 +	/* XBOX ONE Elite Series 2 */
-+	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, 0x0B05),
-+	 .driver_data = XPADNEO_QUIRK_LINUX_BUTTONS },
++	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, 0x0B05) },
 +	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, 0x0B22),
-+	 .driver_data = XPADNEO_QUIRK_SHARE_BUTTON | XPADNEO_QUIRK_MENU_GHOST |
-+			XPADNEO_QUIRK_RAW_RUMBLE },
++	 .driver_data = XPADNEO_DEVFLAG_CAP_SHARE_BUTTON },
 +
 +	/* XBOX Series X|S / Xbox Wireless Controller (BLE) */
 +	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, 0x0B13),
-+	 .driver_data = XPADNEO_QUIRK_SHARE_BUTTON | XPADNEO_QUIRK_MENU_GHOST },
++	 .driver_data = XPADNEO_DEVFLAG_CAP_SHARE_BUTTON },
++
++	/* XBOX Nano Controller, Bluetooth LE and USB */
++	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_MICROSOFT, 0x0B4F),
++	 .driver_data = XPADNEO_DEVFLAG_NO_RUMBLE },
++	{ HID_USB_DEVICE(USB_VENDOR_ID_MICROSOFT, 0x0B4E),
++	 .driver_data = XPADNEO_DEVFLAG_NO_RUMBLE },
++
++	/* ASUS ROG Raikiri Pro */
++	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_ASUSTEK, 0x1ABD),
++	 .driver_data = XPADNEO_DEVFLAG_SKIP_HEURISTICS },
 +
 +	/* SENTINEL VALUE, indicates the end */
 +	{ }
@@ -283,14 +422,18 @@ diff -Naur linux-clean/drivers/hid/xpadneo/core.c linux-patched/drivers/hid/xpad
 +		hdev->version = xdata->original_version;
 +	}
 +
-+	if (hdev->product != xdata->original_product) {
++	if ((hdev->vendor != xdata->original_vendor) ||
++	    (hdev->product != xdata->original_product)) {
 +		hid_info(hdev,
-+			 "reverting to original product "
-+			 "(changed PID from 0x%04X to 0x%04X)\n",
++			 "reverting to original vendor/product "
++			 "(changed VID from 0x%04X to 0x%04X, PID from 0x%04X to 0x%04X)\n",
++			 hdev->vendor, xdata->original_vendor,
 +			 hdev->product, xdata->original_product);
++		hdev->vendor = xdata->original_vendor;
 +		hdev->product = xdata->original_product;
 +	}
 +
++	xpadneo_events_remove(xdata);
 +	xpadneo_mouse_remove_timer(xdata);
 +	xpadneo_rumble_remove(xdata);
 +	xpadneo_quirks_remove(xdata);
@@ -306,6 +449,34 @@ diff -Naur linux-clean/drivers/hid/xpadneo/core.c linux-patched/drivers/hid/xpad
 +#if KERNEL_VERSION(4, 18, 0) > LINUX_VERSION_CODE
 +#error "kernel version 4.18.0+ required for HID_QUIRK_INPUT_PER_APP"
 +#endif
++/*
++ * The version of a Bluetooth device is its firmware version, which tells the
++ * Bluetooth protocol it uses. Other buses store something else there: usbhid
++ * replaces it with the release of the HID specification before the driver is
++ * probed.
++ */
++static void detect_bluetooth_protocol(struct xpadneo_devdata *xdata)
++{
++	struct hid_device *hdev = xdata->hdev;
++
++	if (hdev->version == 0x00000903)
++		hid_warn(hdev, "buggy firmware detected, please upgrade to the latest version\n");
++	else if (hdev->version < 0x00000500)
++		hid_warn(hdev,
++			 "classic Bluetooth firmware version %x.%02x, please upgrade for better stability\n",
++			 hdev->version >> 8, (u8)hdev->version);
++	else if (hdev->version < 0x00000512) {
++		xdata->uses_hogp = true;
++		hid_warn(hdev,
++			 "BLE firmware version %x.%02x, please upgrade for better stability\n",
++			 hdev->version >> 8, (u8)hdev->version);
++	} else {
++		xdata->uses_hogp = true;
++		hid_info(hdev, "BLE firmware version %x.%02x\n",
++			 hdev->version >> 8, (u8)hdev->version);
++	}
++}
++
 +static int core_probe(struct hid_device *hdev, const struct hid_device_id *id)
 +{
 +	int ret, index;
@@ -320,30 +491,26 @@ diff -Naur linux-clean/drivers/hid/xpadneo/core.c linux-patched/drivers/hid/xpad
 +		return index;
 +	xdata->id = index;
 +
-+	xdata->quirks = id->driver_data;
++	xdata->quirks = 0;
++	xdata->device_flags = id->driver_data;
++
++	if (xdata->device_flags & XPADNEO_DEVFLAG_SKIP_HEURISTICS)
++		xdata->quirks |= XPADNEO_QUIRK_NO_HEURISTICS;
++
++	/* the quirks parameter can remove these again if a controller has motors after all */
++	if (xdata->device_flags & XPADNEO_DEVFLAG_NO_RUMBLE)
++		xdata->quirks |= XPADNEO_QUIRK_NO_MAIN_RUMBLE | XPADNEO_QUIRK_NO_TRIGGER_RUMBLE;
 +
 +	xdata->hdev = hdev;
 +	hdev->quirks |= HID_QUIRK_INPUT_PER_APP;
 +	hdev->quirks |= HID_QUIRK_NO_INPUT_SYNC;
 +	hid_set_drvdata(hdev, xdata);
 +
++	xpadneo_events_init(xdata);
++
 +	xdata->uses_hogp = false;
-+	if (hdev->version == 0x00000903)
-+		hid_warn(hdev, "buggy firmware detected, please upgrade to the latest version\n");
-+	else if (hdev->version < 0x00000500)
-+		hid_warn(hdev,
-+			 "classic Bluetooth firmware version %x.%02x, please upgrade for better stability\n",
-+			 hdev->version >> 8, (u8)hdev->version);
-+	else if (hdev->version < 0x00000512) {
-+		xdata->uses_hogp = (hdev->bus == BUS_BLUETOOTH);
-+		hid_warn(hdev,
-+			 "BLE firmware version %x.%02x, please upgrade for better stability\n",
-+			 hdev->version >> 8, (u8)hdev->version);
-+	} else {
-+		xdata->uses_hogp = (hdev->bus == BUS_BLUETOOTH);
-+		hid_info(hdev, "BLE firmware version %x.%02x\n",
-+			 hdev->version >> 8, (u8)hdev->version);
-+	}
++	if (hdev->bus == BUS_BLUETOOTH)
++		detect_bluetooth_protocol(xdata);
 +
 +	/* log if we are using the HOGP protocol */
 +	if (xdata->uses_hogp) {
@@ -351,19 +518,22 @@ diff -Naur linux-clean/drivers/hid/xpadneo/core.c linux-patched/drivers/hid/xpad
 +			 "expecting HOGP protocol, this will cause rumble issues if the controller does not use BLE\n");
 +	}
 +
++	if (xdata->device_flags & XPADNEO_DEVFLAG_CAP_SHARE_BUTTON) {
++		hid_info(hdev, "share button detected\n");
++		xdata->capabilities.share_button = true;
++	}
++
 +	/*
-+	 * Optionally pretend that we are in Windows pairing mode to work around
-+	 * button and axis mapping issues in older SDL versions (<2.28).
++	 * Pretend that we are in Windows pairing mode as we are actually
++	 * exposing the Windows mapping. This prevents SDL and other layers
++	 * (probably browser game controller APIs) from treating our driver
++	 * unnecessarily with button and axis mapping fixups, and it seems
++	 * this is actually a firmware mode meant for Android usage only:
 +	 *
-+	 * By default, spoofing is DISABLED to allow modern software (SDL2 2.28+,
-+	 * Steam Input) to properly detect controller models and enable features
-+	 * like Xbox Elite paddle support.
-+	 *
-+	 * Xbox One S (1708):
-+	 * 0x2E0 gen 1: wireless Windows mode (also used by third-party controllers)
++	 * Xbox One S:
++	 * 0x2E0 wireless Windows mode (non-Android mode)
 +	 * 0x2EA USB Windows and Linux mode
-+	 * 0x2FD gen 2: wireless Linux/Android mode
-+	 * 0xB20 gen 3: wireless BLE mode
++	 * 0x2FD wireless Linux mode (Android mode)
 +	 *
 +	 * Xbox Elite 2:
 +	 * 0xB00 USB Windows and Linux mode
@@ -373,29 +543,33 @@ diff -Naur linux-clean/drivers/hid/xpadneo/core.c linux-patched/drivers/hid/xpad
 +	 * 0xB12 Dongle, USB Windows and USB Linux mode
 +	 * 0xB13 wireless Linux mode (Android mode)
 +	 *
++	 * Xbox Controller BLE mode:
++	 * 0xB20 wireless BLE mode
++	 *
++	 * With enable_pid_spoof=1, all controllers are mapped to the same
++	 * model, so SDL2 cannot tell them apart.
 +	 */
++	xdata->original_vendor = hdev->vendor;
 +	xdata->original_product = hdev->product;
 +	xdata->original_version = hdev->version;
 +
++	/*
++	 * Spoofing is off by default: SDL2 2.28 and later, and Steam Input,
++	 * handle the real controller IDs and need them to tell the models
++	 * apart (for example the Elite paddles).
++	 */
 +	if (param_enable_pid_spoof) {
++		hdev->vendor = USB_VENDOR_ID_MICROSOFT;
 +		hdev->product = 0x028E;
 +		hdev->version = 0x00001130;
 +
-+		if (hdev->product != xdata->original_product)
++		if ((hdev->vendor != xdata->original_vendor) ||
++		    (hdev->product != xdata->original_product))
 +			hid_info(hdev,
 +				 "pretending XB1S Windows wireless mode "
-+				 "(changed PID from 0x%04X to 0x%04X)\n", xdata->original_product,
++				 "(changed VID from 0x%04X to 0x%04X, PID from 0x%04X to 0x%04X)\n",
++				 xdata->original_vendor, hdev->vendor, xdata->original_product,
 +				 hdev->product);
-+
-+		if (hdev->version != xdata->original_version)
-+			hid_info(hdev,
-+				 "working around wrong SDL2 mappings "
-+				 "(changed version from 0x%08X to 0x%08X)\n", xdata->original_version,
-+				 hdev->version);
-+	} else {
-+		hid_info(hdev,
-+			 "using real controller PID 0x%04X for proper device detection "
-+			 "(enable_pid_spoof=0)\n", hdev->product);
 +	}
 +
 +	ret = hid_parse(hdev);
@@ -405,13 +579,11 @@ diff -Naur linux-clean/drivers/hid/xpadneo/core.c linux-patched/drivers/hid/xpad
 +	}
 +
 +	/*
-+	 * Expose Xbox controllers through the translated input devices only.
-+	 * This suppresses /dev/hidraw nodes so user space is forced onto the
-+	 * evdev path instead of bypassing xpadneo via HIDAPI/raw HID.
++	 * Expose the controller through our input devices only, without a
++	 * hidraw node: user space reading hidraw (SDL HIDAPI, Steam) would
++	 * bypass the fixups of xpadneo and see the unfixed reports.
 +	 */
-+	ret = hid_hw_start(hdev, HID_CONNECT_HIDINPUT |
-+				HID_CONNECT_HIDDEV |
-+				HID_CONNECT_FF);
++	ret = hid_hw_start(hdev, HID_CONNECT_HIDINPUT | HID_CONNECT_HIDDEV | HID_CONNECT_FF);
 +	if (ret) {
 +		hid_err(hdev, "hw start failed\n");
 +		goto err_release_id;
@@ -460,6 +632,7 @@ diff -Naur linux-clean/drivers/hid/xpadneo/core.c linux-patched/drivers/hid/xpad
 +
 +err_release_id:
 +	/* restore the original device IDs first */
++	hdev->vendor = xdata->original_vendor;
 +	hdev->product = xdata->original_product;
 +	hdev->version = xdata->original_version;
 +
@@ -507,10 +680,12 @@ diff -Naur linux-clean/drivers/hid/xpadneo/core.c linux-patched/drivers/hid/xpad
 +
 +module_init(core_init);
 +module_exit(core_exit);
-diff -Naur linux-clean/drivers/hid/xpadneo/debug.c linux-patched/drivers/hid/xpadneo/debug.c
---- linux-clean/drivers/hid/xpadneo/debug.c	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/debug.c	2026-09-09 07:27:52.814849331 +0300
-@@ -0,0 +1,170 @@
+diff --git a/drivers/hid/xpadneo/debug.c b/drivers/hid/xpadneo/debug.c
+new file mode 100644
+index 0000000..57a3878
+--- /dev/null
++++ b/drivers/hid/xpadneo/debug.c
+@@ -0,0 +1,210 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +
 +/*
@@ -548,12 +723,17 @@ diff -Naur linux-clean/drivers/hid/xpadneo/debug.c linux-patched/drivers/hid/xpa
 +};
 +
 +const struct crc_name known_checksums[] = {
-+	{ .crc16 = 0x28FA, .name = "Xbox One Elite Series 2 (Legacy)" },
++	{ .crc16 = 0x28FA, .name = "Xbox One Elite Series 2 (modern)" },
++	{ .crc16 = 0x219A, .name = "Xbox One S 1708 (cached truncated Linux descriptor)" },
++	{ .crc16 = 0x4154, .name = "Xbox One S 1708 (Linux mode)" },
++	{ .crc16 = 0x4CBA, .name = "XBOX Nano Controller (firmware 6.19, Bluetooth and USB)" },
 +	{ .crc16 = 0x534B, .name = "GuliKit ES PRO E-Sports Controller" },
-+	{ .crc16 = 0x6500, .name = "Xbox One Elite Series 2 BLE" },
-+	{ .crc16 = 0x6BA1, .name = "Xbox One S 1708 (fw 0x0903, truncated rumble descriptor)" },
++	{ .crc16 = 0x6500, .name = "Xbox One Elite Series 2 (legacy)" },
++	{ .crc16 = 0x6BA1, .name = "Xbox One S 1708 (cached truncated descriptor + NUL)" },
 +	{ .crc16 = 0x8BC5, .name = "Xbox Wireless Controller (legacy)" },
 +	{ .crc16 = 0x931D, .name = "Xbox Wireless Controller (modern)" },
++	{ .crc16 = 0xA56E, .name = "XBOX Nano Controller (firmware 6.09)" },
++	{ .crc16 = 0xABAF, .name = "Xbox One Elite Series 2 (modern, paddles split by HID-BPF)" },
 +};
 +
 +/*
@@ -563,6 +743,9 @@ diff -Naur linux-clean/drivers/hid/xpadneo/debug.c linux-patched/drivers/hid/xpa
 +static int parse_oui(const char *uniq, u8 *b0, u8 *b1, u8 *b2)
 +{
 +	char tmp[3] = { };
++
++	if (!uniq)
++		return -EINVAL;
 +
 +	/* need at least "XX:XX:XX" (8 chars) with ':' separators */
 +	if (strnlen(uniq, 9) < 8 || uniq[2] != ':' || uniq[5] != ':')
@@ -583,9 +766,22 @@ diff -Naur linux-clean/drivers/hid/xpadneo/debug.c linux-patched/drivers/hid/xpa
 +	return 0;
 +}
 +
-+void xpadneo_debug_hid_report(struct hid_device *hdev, const struct xpadneo_rumble_report *r,
-+			      const size_t len)
++/*
++ * xpadneo_debug_hid_report - log a HID report if debug_hid is enabled
++ * @hdev: HID device the report belongs to
++ * @type: HID_INPUT_REPORT for received, HID_OUTPUT_REPORT for sent reports
++ * @buf:  report data, starting with the report ID
++ * @len:  length of the report in bytes
++ *
++ * Known output reports are decoded, everything else is hex-dumped. Input
++ * and output reports share report IDs, so the direction decides how a
++ * report ID is interpreted.
++ */
++void xpadneo_debug_hid_report(const struct hid_device *hdev, enum hid_report_type type,
++			      const void *buf, const size_t len)
 +{
++	u8 report_id;
++
 +	if (likely(!param_debug_hid))
 +		return;
 +
@@ -594,12 +790,18 @@ diff -Naur linux-clean/drivers/hid/xpadneo/debug.c linux-patched/drivers/hid/xpa
 +		return;
 +	}
 +
-+	switch (r->report_id) {
++	report_id = ((const u8 *)buf)[0];
++	if (type != HID_OUTPUT_REPORT) {
++		hid_info(hdev, "HID debug: unhandled report 0x%02x\n", report_id);
++		goto dump;
++	}
++
++	switch (report_id) {
 +	case 0x03:
-+		if (unlikely(len != sizeof(*r))) {
-+			hid_info(hdev, "HID debug: len %zu malformed cmd 0x%02x\n", len,
-+				 r->report_id);
++		if (unlikely(len != sizeof(struct xpadneo_rumble_report))) {
++			hid_info(hdev, "HID debug: len %zu malformed cmd 0x%02x\n", len, report_id);
 +		} else {
++			const struct xpadneo_rumble_report *r = buf;
 +			hid_info(hdev,
 +				 "HID debug: rumble cmd 0x%02x "
 +				 "motors left %d right %d strong %d weak %d "
@@ -614,16 +816,21 @@ diff -Naur linux-clean/drivers/hid/xpadneo/debug.c linux-patched/drivers/hid/xpa
 +				 r->data.magnitude_strong, r->data.magnitude_weak,
 +				 r->data.pulse_sustain_10ms * 10,
 +				 r->data.pulse_release_10ms * 10, r->data.loop_count);
++			return;
 +		}
 +		break;
 +	default:
-+		hid_info(hdev, "HID debug: unhandled cmd 0x%02x\n", r->report_id);
++		hid_info(hdev, "HID debug: unhandled cmd 0x%02x\n", report_id);
 +	}
++
++dump:
++	print_hex_dump(KERN_INFO, "xpadneo hid-report: ", DUMP_PREFIX_OFFSET, 32, 1, buf, len,
++		       false);
 +}
 +
 +/*
 + * xpadneo_debug_descriptor - log descriptor metadata and optionally hex-dump
-+ * @hdev:   HID device whose descriptor is being examined
++ * @xdata:  xpadneo device data of the HID device being examined
 + * @rdesc:  pointer to the *unpatched* report descriptor bytes
 + * @rsize:  length of the descriptor in bytes
 + *
@@ -633,22 +840,28 @@ diff -Naur linux-clean/drivers/hid/xpadneo/debug.c linux-patched/drivers/hid/xpa
 + *
 + * Unconditionally emits one line containing the descriptor byte-length and
 + * CRC-16 checksum (CRC-16/IBM, poly 0x8005, init 0), plus one line
-+ * describing the OUI flags.
++ * describing the OUI flags of a Bluetooth device, or the unique ID of other
++ * devices.
 + *
 + * Additionally performs a full hex-dump when:
 + *   - the module parameter debug_descriptor=1 is set, OR
 + *   - the device's Bluetooth OUI is locally administered (LAA).
 + */
-+void xpadneo_debug_descriptor(struct hid_device *hdev, const __u8 *rdesc, unsigned int rsize)
++void xpadneo_debug_descriptor(const struct xpadneo_devdata *xdata, const __u8 *rdesc,
++			      unsigned int rsize)
 +{
++	struct hid_device *hdev = xdata->hdev;
 +	u8 oui0 = 0, oui1 = 0, oui2 = 0;
 +	u16 crc = crc16(0, rdesc, rsize);
-+	bool oui_valid = (parse_oui(hdev->uniq, &oui0, &oui1, &oui2) == 0);
++	/* only Bluetooth devices carry their MAC address as unique ID */
++	bool has_mac = (hdev->bus == BUS_BLUETOOTH);
++	bool oui_valid = has_mac && (parse_oui(hdev->uniq, &oui0, &oui1, &oui2) == 0);
 +	bool is_laa = !!(oui0 & XPADNEO_OUI_IS_LAA);
 +	bool is_multicast = !!(oui0 & XPADNEO_OUI_IS_MULTICAST);
 +	bool do_dump;
 +
-+	hid_info(hdev, "report descriptor: length %u crc16 0x%04x\n", rsize, crc);
++	hid_info(hdev, "report descriptor: length %u crc16 0x%04x version 0x%08x\n",
++		 rsize, crc, xdata->original_version);
 +
 +	if (oui_valid) {
 +		hid_info(hdev,
@@ -656,8 +869,10 @@ diff -Naur linux-clean/drivers/hid/xpadneo/debug.c linux-patched/drivers/hid/xpa
 +			 oui0, oui1, oui2, oui0,
 +			 is_laa ? "locally-administered (LAA)" : "globally-assigned",
 +			 is_multicast ? "multicast" : "unicast");
-+	} else {
++	} else if (has_mac) {
 +		hid_info(hdev, "report descriptor: OUI unavailable (uniq='%.17s')\n", hdev->uniq);
++	} else {
++		hid_info(hdev, "report descriptor: unique ID '%s'\n", hdev->uniq);
 +	}
 +
 +	do_dump = param_debug_descriptor;
@@ -677,14 +892,16 @@ diff -Naur linux-clean/drivers/hid/xpadneo/debug.c linux-patched/drivers/hid/xpa
 +		hid_info(hdev,
 +			 "report descriptor: dumping %u unpatched bytes crc16 0x%04x%s\n", rsize,
 +			 crc, param_debug_descriptor ? " [forced]" : " [LAA OUI]");
-+		print_hex_dump(KERN_INFO, "xpadneo hid-desc: ", DUMP_PREFIX_OFFSET, 16, 1, rdesc,
++		print_hex_dump(KERN_INFO, "xpadneo hid-desc: ", DUMP_PREFIX_OFFSET, 32, 1, rdesc,
 +			       rsize, false);
 +	}
 +}
-diff -Naur linux-clean/drivers/hid/xpadneo/device.c linux-patched/drivers/hid/xpadneo/device.c
---- linux-clean/drivers/hid/xpadneo/device.c	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/device.c	2026-09-09 07:27:52.814849331 +0300
-@@ -0,0 +1,359 @@
+diff --git a/drivers/hid/xpadneo/device.c b/drivers/hid/xpadneo/device.c
+new file mode 100644
+index 0000000..1609681
+--- /dev/null
++++ b/drivers/hid/xpadneo/device.c
+@@ -0,0 +1,410 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +
 +/*
@@ -698,12 +915,15 @@ diff -Naur linux-clean/drivers/hid/xpadneo/device.c linux-patched/drivers/hid/xp
 +
 +#include "xpadneo.h"
 +
++#ifndef USB_VENDOR_ID_MICROSOFT
++#define USB_VENDOR_ID_MICROSOFT 0x045e
++#endif
++
 +int xpadneo_device_output_report(struct hid_device *hdev, __u8 *buf, size_t len, bool uses_hogp)
 +{
-+	struct xpadneo_devdata *xdata = hid_get_drvdata(hdev);
 +	struct xpadneo_rumble_report *r = (struct xpadneo_rumble_report *)buf;
 +
-+	xpadneo_debug_hid_report(hdev, r, len);
++	xpadneo_debug_hid_report(hdev, HID_OUTPUT_REPORT, buf, len);
 +
 +	/*
 +	 * Some BLE controllers (e.g. XBE2 0x0B22) require a GATT Write Request
@@ -767,12 +987,73 @@ diff -Naur linux-clean/drivers/hid/xpadneo/device.c linux-patched/drivers/hid/xp
 +}
 +
 +/*
-+ * Third-party controllers that connect in Xbox BT mode, spoofing as 045E:02E0
-+ * (Xbox One S). Identified by device name since descriptor layout varies
-+ * between models and cannot be used as a reliable fingerprint.
-+ * The real Xbox One S reports "Xbox Wireless Controller" and is not listed.
++ * XBE2: Split the combined paddle usage (Assign Selection) into four single-bit
++ * buttons 0x15..0x18 in their own gamepad collection, exactly like the mainline
++ * HID-BPF program "Microsoft__Xbox-Elite-2" does. This way, we always see the
++ * same layout, no matter if the program is attached or not. The report layout
++ * itself does not change.
 + */
-+static const char * const xpadneo_02e0_spoof_names[] = {
++#define XBE2_RSIZE 464
++#define XBE2_PADDLES_OFFSET 211
++
++static void fixup_xbe2_paddles(struct hid_device *hdev, __u8 *rdesc, unsigned int rsize)
++{
++	static const __u8 combined[] = {
++		0x0A, 0x99, 0x00,	/* Usage(Media Select Security) */
++		0x15, 0x00,	/* Logical Minimum(0) */
++		0x26, 0xFF, 0x00,	/* Logical Maximum(255) */
++		0x95, 0x01,	/* Report Count(1) */
++		0x75, 0x04,	/* Report Size(4) */
++		0x81, 0x02,	/* Input(Data,Var,Abs) */
++		0x15, 0x00,	/* Logical Minimum(0) */
++		0x25, 0x00,	/* Logical Maximum(0) */
++		0x95, 0x01,	/* Report Count(1) */
++		0x75, 0x04,	/* Report Size(4) */
++		0x81, 0x03,	/* Input(Cnst,Var,Abs) */
++		0x0A, 0x81, 0x00,	/* Usage(Assign Selection) */
++		0x15, 0x00,	/* Logical Minimum(0) */
++		0x26, 0xFF, 0x00,	/* Logical Maximum(255) */
++		0x95, 0x01,	/* Report Count(1) */
++		0x75, 0x04,	/* Report Size(4) */
++		0x81, 0x02,	/* Input(Data,Var,Abs) */
++	};
++	static const __u8 split[] = {
++		0x0A, 0x99, 0x00,	/* Usage(Media Select Security) */
++		0x15, 0x00,	/* Logical Minimum(0) */
++		0x26, 0xFF, 0x00,	/* Logical Maximum(255) */
++		0x95, 0x01,	/* Report Count(1) */
++		0x75, 0x04,	/* Report Size(4) */
++		0x81, 0x02,	/* Input(Data,Var,Abs) */
++		0x25, 0x01,	/* Logical Maximum(1) */
++		0x95, 0x04,	/* Report Count(4) */
++		0x75, 0x01,	/* Report Size(1) */
++		0x81, 0x03,	/* Input(Cnst,Var,Abs) */
++		0xC0,	/* End Collection (Consumer Control) */
++		0x05, 0x01,	/* Usage Page(Generic Desktop) */
++		0x0A, 0x05, 0x00,	/* Usage(Game Pad) */
++		0xA1, 0x01,	/* Collection(Application) */
++		0x05, 0x09,	/* Usage Page(Button) */
++		0x19, 0x15,	/* Usage Minimum(0x15) */
++		0x29, 0x18,	/* Usage Maximum(0x18) */
++		0x81, 0x02,	/* Input(Data,Var,Abs) */
++	};
++
++	BUILD_BUG_ON(sizeof(combined) != sizeof(split));
++
++	if (rsize != XBE2_RSIZE ||
++	    memcmp(rdesc + XBE2_PADDLES_OFFSET, combined, sizeof(combined)))
++		return;
++
++	hid_notice(hdev, "fixing up paddle buttons\n");
++	memcpy(rdesc + XBE2_PADDLES_OFFSET, split, sizeof(split));
++}
++
++/*
++ * Third-party controllers in Xbox Bluetooth mode which identify as the Xbox
++ * One S (045E:02E0). The genuine controller reports "Xbox Wireless
++ * Controller", which is why it is not listed here.
++ */
++static const char * const third_party_02e0_names[] = {
 +	"8BitDo Pro 2",
 +	"8BitDo SN30 Pro+",
 +	"8Bitdo SN30 Pro",
@@ -780,8 +1061,86 @@ diff -Naur linux-clean/drivers/hid/xpadneo/device.c linux-patched/drivers/hid/xp
 +	"8BitDo Zero 2 gamepad",
 +	"8BitDo M30 gamepad",
 +	"GuliKit Controller XW",
-+	NULL,
 +};
++
++/* GameSir controllers which name themselves "Xbox Wireless Controller" */
++static const char * const gamesir_02e0_ouis[] = {
++	"A0:5A:5D",
++	"E4:17:D8",
++};
++
++/* GuliKit Controller XW revisions with rumble quirks in the quirks table */
++static const char * const gulikit_known_ouis[] = {
++	"98:B6:EA",
++	"98:B6:EC",
++};
++
++static bool match_oui(const char *uniq, const char * const *ouis, size_t count)
++{
++	for (size_t i = 0; i < count; i++)
++		if (strncasecmp(ouis[i], uniq, 8) == 0)
++			return true;
++	return false;
++}
++
++/*
++ * SDL3's HIDAPI Xbox One driver claims 045E:02E0 over Bluetooth and applies
++ * a mapping made for the genuine Xbox One S, which has no Guide button on
++ * the gamepad. The third-party controllers above do, so their Guide, left
++ * stick and right stick buttons end up shifted. Identify them, and the Xbox
++ * One S in all its Bluetooth modes, as the Xbox One 1697 (0x02DD): it was
++ * USB-only, so SDL has no Bluetooth mapping for it, falls back to evdev and
++ * maps the buttons by their key codes. Steam still sees an Xbox One
++ * controller.
++ *
++ * This is separate from enable_pid_spoof, which spoofs every controller as
++ * an Xbox 360 controller and leaves this alone.
++ */
++static void fixup_xbox_one_identity(struct xpadneo_devdata *xdata)
++{
++	struct hid_device *hdev = xdata->hdev;
++	bool third_party = false;
++
++	if (xpadneo_param_enable_pid_spoof() || hdev->bus != BUS_BLUETOOTH ||
++	    xdata->original_vendor != USB_VENDOR_ID_MICROSOFT)
++		return;
++
++	if (xdata->original_product == 0x02E0) {
++		if (match_oui(hdev->uniq, gamesir_02e0_ouis, ARRAY_SIZE(gamesir_02e0_ouis))) {
++			hid_notice(hdev, "GameSir controller detected\n");
++			third_party = true;
++		}
++
++		for (size_t i = 0; i < ARRAY_SIZE(third_party_02e0_names); i++) {
++			if (strcmp(hdev->name, third_party_02e0_names[i]) == 0) {
++				hid_notice(hdev, "%s detected\n", hdev->name);
++				third_party = true;
++				break;
++			}
++		}
++
++		/* the X and Y buttons of the 8BitDo M30 are labelled the other way around */
++		if (strcmp(hdev->name, "8BitDo M30 gamepad") == 0)
++			xdata->quirks |= XPADNEO_QUIRK_SWAP_XY;
++
++		/*
++		 * Revisions not in the quirks table: without NO_PULSE, the
++		 * welcome rumble leaves the motors running, so treat them as
++		 * simple clones.
++		 */
++		if (strcmp(hdev->name, "GuliKit Controller XW") == 0 &&
++		    !match_oui(hdev->uniq, gulikit_known_ouis, ARRAY_SIZE(gulikit_known_ouis)))
++			xdata->quirks |= XPADNEO_QUIRK_SIMPLE_CLONE;
++
++		if (third_party)
++			strscpy(hdev->name, "Xbox Wireless Controller", sizeof(hdev->name));
++	} else if (xdata->original_product != 0x02FD && xdata->original_product != 0x0B20) {
++		return;
++	}
++
++	hid_notice(hdev, "identifying as Xbox One 1697 (0x02DD) to keep SDL HIDAPI from remapping\n");
++	hdev->product = 0x02DD;
++}
 +
 +const __u8 *xpadneo_device_report_fixup(struct hid_device *hdev, __u8 *rdesc, unsigned int *rsize)
 +{
@@ -791,47 +1150,78 @@ diff -Naur linux-clean/drivers/hid/xpadneo/device.c linux-patched/drivers/hid/xp
 +	xdata->original_rsize = *rsize;
 +
 +	/* log size/CRC and optionally hex-dump before any in-place patches */
-+	xpadneo_debug_descriptor(hdev, rdesc, *rsize);
++	xpadneo_debug_descriptor(xdata, rdesc, *rsize);
 +
 +	/* fixup trailing NUL byte */
-+	if (rdesc[*rsize - 2] == 0xC0 && rdesc[*rsize - 1] == 0x00) {
++	if (*rsize >= 2 && rdesc[*rsize - 2] == 0xC0 && rdesc[*rsize - 1] == 0x00) {
 +		hid_notice(hdev, "fixing up report descriptor size\n");
 +		*rsize -= 1;
-+	} else if (rdesc[*rsize - 2] == 0x00 && rdesc[*rsize - 1] == 0xC0) {
++	} else if (*rsize >= 2 && rdesc[*rsize - 2] == 0x00 && rdesc[*rsize - 1] == 0xC0) {
 +		/*
-+		 * The firmware wrote 0x00 where End Collection (0xC0) was needed,
-+		 * then followed with a correct 0xC0.  Replace the 0x00 with 0xC0
-+		 * so the descriptor ends with two End Collections.  Do NOT shrink
-+		 * the descriptor: both bytes are valid End Collection items and are
-+		 * needed to close the two open collections.
++		 * Elite Series 2 (0x0B05) on old firmware writes a NUL where the
++		 * first of the two closing End Collection items belongs. Both
++		 * bytes are needed to close the open collections, so replace the
++		 * NUL instead of shrinking the descriptor.
 +		 */
 +		hid_notice(hdev, "fixing up report descriptor NUL before end collection\n");
 +		rdesc[*rsize - 2] = 0xC0;
 +	}
 +
 +	/*
-+	 * Xbox One S 1708 (PID 0x02FD, fw 0x0903): the firmware sends a
-+	 * truncated 307-byte descriptor.  The rumble report (ID 3) definition
-+	 * is cut off mid-item after "Usage(Loop Count) / Logical Minimum(0)";
-+	 * the last three bytes are 15 00 00 instead of the expected output
-+	 * item and two End Collections.  The HID parser hits the trailing 0x00,
-+	 * treats it as an unknown Main item (tag 0x0), aborts, then reports
-+	 * "unbalanced collection" because the two open collections (Application
-+	 * and Logical) were never closed.
++	 * Some cached Xbox One S 1708 Linux-mode descriptors are truncated to
++	 * 306 bytes, sometimes followed by a trailing NUL byte. The rumble
++	 * report (ID 3) definition is cut off mid-item after "Usage(Loop
++	 * Count) / Logical Minimum(0)" (rdesc[302..305] = 09 7C 15 00). The
++	 * HID parser aborts because the preceding Logical collection and the
++	 * outer Application collection are never closed.
 +	 *
-+	 * Replace the dead "Logical Minimum(0)" item and trailing NUL with two
-+	 * End Collections and shrink the descriptor by one byte.  The incomplete
-+	 * Loop Count Output field is dropped, but xpadneo sends the rumble report
-+	 * as a fixed raw struct so the HID descriptor definition of that field
-+	 * is not required for correct operation.
++	 * Grow the descriptor instead of dropping the field: keep the already
++	 * present "Usage(Loop Count) / Logical Minimum(0)" and append the
++	 * missing bytes from the equivalent, correctly terminated 334-byte
++	 * descriptor of the same controller mode (crc16 0x4154). This also
++	 * preserves the following report ID 4 definition that is present in
++	 * the complete descriptor.
 +	 */
-+	if (*rsize == 307 &&
++	if ((*rsize == 306 || (*rsize == 307 && rdesc[306] == 0x00)) &&
++	    rdesc[224] == 0xC0 &&
++	    rdesc[225] == 0x05 && rdesc[226] == 0x0F &&
++	    rdesc[227] == 0x09 && rdesc[228] == 0x21 &&
++	    rdesc[229] == 0x85 && rdesc[230] == 0x03 &&
++	    rdesc[231] == 0xA1 && rdesc[232] == 0x02 &&
++	    rdesc[298] == 0x65 && rdesc[299] == 0x00 &&
++	    rdesc[300] == 0x55 && rdesc[301] == 0x00 &&
 +	    rdesc[302] == 0x09 && rdesc[303] == 0x7C &&
-+	    rdesc[304] == 0x15 && rdesc[305] == 0x00 && rdesc[306] == 0x00) {
-+		hid_notice(hdev, "fixing up truncated report descriptor\n");
-+		rdesc[304] = 0xC0;	/* End Collection (closes Logical collection) */
-+		rdesc[305] = 0xC0;	/* End Collection (closes Application collection) */
-+		*rsize = 306;
++	    rdesc[304] == 0x15 && rdesc[305] == 0x00) {
++		static const __u8 loop_count_tail[] = {
++			0x26, 0xFF, 0x00,	/* Logical Maximum(255) */
++			0x75, 0x08,	/* Report Size(8) */
++			0x95, 0x01,	/* Report Count(1) */
++			0x91, 0x02,	/* Output(Data,Var,Abs) */
++			0xC0,	/* End Collection (Logical) */
++			0x85, 0x04,	/* Report ID(4) */
++			0x05, 0x06,	/* Usage Page(Generic Dev Ctrls) */
++			0x09, 0x20,	/* Usage(Battery Strength) */
++			0x15, 0x00,	/* Logical Minimum(0) */
++			0x26, 0xFF, 0x00,	/* Logical Maximum(255) */
++			0x75, 0x08,	/* Report Size(8) */
++			0x95, 0x01,	/* Report Count(1) */
++			0x81, 0x02,	/* Input(Data,Var,Abs) */
++			0xC0,	/* End Collection (Application) */
++		};
++		unsigned int truncated_rsize = 306;
++		unsigned int new_rsize = truncated_rsize + sizeof(loop_count_tail);
++		__u8 *new_rdesc = devm_kzalloc(&hdev->dev, new_rsize, GFP_KERNEL);
++
++		if (new_rdesc) {
++			hid_notice(hdev, "fixing up truncated report descriptor\n");
++			memcpy(new_rdesc, rdesc, truncated_rsize);
++			memcpy(new_rdesc + truncated_rsize, loop_count_tail,
++			       sizeof(loop_count_tail));
++			rdesc = new_rdesc;
++			*rsize = new_rsize;
++		} else {
++			hid_warn(hdev, "failed to grow truncated report descriptor\n");
++		}
 +	}
 +
 +	/* fixup reported axes for Xbox One S */
@@ -856,198 +1246,78 @@ diff -Naur linux-clean/drivers/hid/xpadneo/device.c linux-patched/drivers/hid/xp
 +			rdesc[78] = 0x01;	/* Simulation -> Gendesk */
 +			rdesc[80] = 0x35;	/* Accelerator -> Rz */
 +		}
++		/* both triggers share one Simulation page declaration */
++		if (rdesc[41] == 0x05 && rdesc[42] == 0x02 &&
++		    rdesc[43] == 0x09 && rdesc[44] == 0xC5 &&
++		    rdesc[58] == 0x09 && rdesc[59] == 0xC4) {
++			hid_notice(hdev, "fixing up Z axis\n");
++			rdesc[42] = 0x01;	/* Simulation -> Gendesk */
++			rdesc[44] = 0x32;	/* Brake -> Z */
++			hid_notice(hdev, "fixing up Rz axis\n");
++			rdesc[59] = 0x35;	/* Accelerator -> Rz */
++		}
 +	}
 +
 +	/* fixup reported button count for Xbox controllers in Linux mode */
 +	if (*rsize >= 164) {
++		/*
++		 * 12 buttons instead of 10: properly remap the
++		 * Xbox button (button 11)
++		 * Share button (button 12)
++		 */
 +		if (rdesc[140] == 0x05 && rdesc[141] == 0x09 &&
 +		    rdesc[144] == 0x29 && rdesc[145] == 0x0F &&
 +		    rdesc[152] == 0x95 && rdesc[153] == 0x0F &&
 +		    rdesc[162] == 0x95 && rdesc[163] == 0x01) {
-+			/*
-+			 * Xbox controllers in Linux/Android BT mode expose a
-+			 * non-sequential button layout: HID usage 0x90003 is an
-+			 * empty hole (never asserted by the firmware); the physical
-+			 * X button lives at usage 0x90004, Y at 0x90005, and so on.
-+			 * This shifts every button from X onward by one slot relative
-+			 * to what software expects from a sequential 1-N mapping.
-+			 *
-+			 * Enable LINUX_BUTTONS so raw_event reorders the bits into a
-+			 * clean sequential layout for both Steam Input (which reads
-+			 * hidraw directly) and native Linux evdev consumers.
-+			 *
-+			 * 0x0B05 also sets LINUX_BUTTONS unconditionally via driver_data
-+			 * in case its classic-BT descriptor does not hit this byte
-+			 * pattern (the BT and BLE descriptors have different layouts).
-+			 *
-+			 * 0x0B22 (Elite Series 2 BLE) sets LINUX_BUTTONS here when its
-+			 * 15-button descriptor pattern is detected. It also carries
-+			 * SHARE_BUTTON in driver_data so raw_event reads Back from the
-+			 * correct byte position alongside the Share button.
-+			 *
-+			 * 0x02FD and 0x0B20 are handled explicitly via driver_data in
-+			 * core.c because they both use the sparse Linux/Android button
-+			 * bitmap, but they differ in where the extra buttons live.
-+			 * 0x02FD keeps Back at data[16] bit 0 and Guide on report 0x02,
-+			 * while 0x0B20 carries Back in the remapped button byte and
-+			 * exposes Share separately.
-+			 */
-+			if (hdev->product == 0x0B22) {
-+				hid_notice(hdev, "fixing up XBE2 button mapping\n");
-+				xdata->quirks |= XPADNEO_QUIRK_LINUX_BUTTONS;
-+			}
-+
-+			/*
-+			 * All controllers: apply button remapping + descriptor fixup when
-+			 * PID spoofing is enabled (enable_pid_spoof=1) for legacy SDL2
-+			 * (<2.28) compatibility via the Xbox 360 protocol.
-+			 */
-+			if (xpadneo_param_enable_pid_spoof()) {
-+				hid_notice(hdev, "fixing up button mapping (PID spoof mode)\n");
-+				xdata->quirks |= XPADNEO_QUIRK_LINUX_BUTTONS;
-+				rdesc[145] = 0x0C;	/* 15 buttons -> 12 buttons */
-+				rdesc[153] = 0x0C;	/* 15 bits -> 12 bits buttons */
-+				rdesc[163] = 0x04;	/* 1 bit -> 4 bits constants */
-+			}
++			hid_notice(hdev, "fixing up button mapping\n");
++			xdata->quirks |= XPADNEO_QUIRK_LINUX_BUTTONS;
++			rdesc[145] = 0x0C;	/* 15 buttons -> 12 buttons */
++			rdesc[153] = 0x0C;	/* 15 bits -> 12 bits buttons */
++			rdesc[163] = 0x04;	/* 1 bit -> 4 bits constants */
 +		}
 +	}
 +
 +	/*
-+	 * Xbox Series X|S BLE (0x0B13) uses a 12-button descriptor that does
-+	 * not match the 15-button byte pattern checked above, so it needs an
-+	 * unconditional check here.  Like other Xbox Linux-mode controllers it
-+	 * has the non-sequential button layout with holes at usages 0x90003,
-+	 * 0x90006, 0x90009, 0x9000A.
-+	 *
-+	 * 0x0B22 (Elite Series 2 BLE) is handled above by the 15-button
-+	 * byte-pattern check.  0x02FD and 0x0B20 instead opt into the shared
-+	 * raw_event remapper through explicit driver_data quirks in core.c.
++	 * Newer descriptors pack the sparse button word plus a trailing bit:
++	 * the trailing field must stay 1 bit wide because the first output
++	 * item of report 3 inherits the report count and would grow.
 +	 */
-+	if (hdev->product == 0x0B13) {
-+		hid_notice(hdev, "fixing up button mapping\n");
-+		xdata->quirks |= XPADNEO_QUIRK_LINUX_BUTTONS;
-+	}
++	if (*rsize >= 111 &&
++	    rdesc[87] == 0x05 && rdesc[88] == 0x09 &&
++	    rdesc[89] == 0x19 && rdesc[90] == 0x01 &&
++	    rdesc[91] == 0x29 && rdesc[92] == 0x0F &&
++	    rdesc[101] == 0x95 && rdesc[102] == 0x0F &&
++	    rdesc[103] == 0x75 && rdesc[104] == 0x01 &&
++	    rdesc[105] == 0x81 && rdesc[106] == 0x02) {
++		bool padded = rdesc[107] == 0x95 && rdesc[108] == 0x01 &&
++			      rdesc[109] == 0x81 && rdesc[110] == 0x03;
++		bool record = *rsize >= 115 &&
++			      rdesc[107] == 0x05 && rdesc[108] == 0x0C &&
++			      rdesc[109] == 0x09 && rdesc[110] == 0xB2 &&
++			      rdesc[111] == 0x95 && rdesc[112] == 0x01 &&
++			      rdesc[113] == 0x81 && rdesc[114] == 0x02;
 +
-+	/*
-+	 * 8BitDo controllers in Xbox BT mode (PID 0x02E0, shared with the real
-+	 * Xbox One S): SDL3's HIDAPI Xbox One driver claims any 045E:02E0 device
-+	 * via Bluetooth and applies a built-in mapping with guide:b10,leftstick:b8,
-+	 * rightstick:b9 — designed for the real Xbox One S which exposes no Guide
-+	 * on the gamepad device. These 8BitDo controllers' Guide button (0x10085,
-+	 * inside the Gamepad Application Collection) maps naturally to BTN_MODE
-+	 * (316), which sorts before BTN_THUMBL (317) and BTN_THUMBR (318), making
-+	 * the real layout guide:b8,leftstick:b9,rightstick:b10. HIDAPI cannot be
-+	 * tricked by descriptor changes since it reads hidraw directly.
-+	 *
-+	 * Spoof as Xbox One model 1697 (0x02DD): this was a USB-only controller
-+	 * with no wireless capability, so SDL3 HIDAPI has no Xbox One BT driver
-+	 * path that would claim 045E:02DD via Bluetooth. SDL3 falls back to evdev
-+	 * and auto-detects by key code: BTN_MODE→guide, BTN_THUMBL→leftstick,
-+	 * BTN_THUMBR→rightstick — correct for our layout. Steam and other apps
-+	 * still identify it as an Xbox One controller.
-+	 *
-+	 * Detection is name- or OUI-based so the real Xbox One S
-+	 * ("Xbox Wireless Controller", Microsoft OUI) is never affected.
-+	 *
-+	 * This spoof path is architecturally separate from enable_pid_spoof=1:
-+	 * ┌────────────┬──────────────────────────┬───────────────────────────┐
-+	 * │            │    enable_pid_spoof=1    │   3rd party 02E0 → 02DD   │
-+	 * ├────────────┼──────────────────────────┼───────────────────────────┤
-+	 * │ PID target │ 028E (Xbox 360)          │ 02DD (Xbox One 1697)      │
-+	 * ├────────────┼──────────────────────────┼───────────────────────────┤
-+	 * │ Descriptor │ Modified (15→12 buttons) │ Native (untouched)        │
-+	 * ├────────────┼──────────────────────────┼───────────────────────────┤
-+	 * │ Goal       │ Legacy SDL2 <2.28 compat │ SDL3 HIDAPI bypass        │
-+	 * ├────────────┼──────────────────────────┼───────────────────────────┤
-+	 * │ Scope      │ All controllers          │ Named/OUI 3rd party only  │
-+	 * └────────────┴──────────────────────────┴───────────────────────────┘
-+	 */
-+	if (hdev->product == 0x02E0) {
-+		/*
-+		 * GameSir controllers register themselves as "Xbox Wireless Controller"
-+		 * with PID 02E0, making them indistinguishable from the real Xbox One S
-+		 * by name. Use OUI to identify them and apply the 02DD spoof.
-+		 */
-+		if (strncasecmp("A0:5A:5D", hdev->uniq, 8) == 0) {
-+			hid_notice(hdev, "GameSir (OUI A0:5A:5D) detected, spoofing as Xbox One 1697 (0x02DD)\n");
-+			xdata->quirks |= XPADNEO_QUIRK_NO_HAPTICS;
-+			hdev->product = 0x02DD;
-+		} else if (strncasecmp("E4:17:D8", hdev->uniq, 8) == 0) {
-+			hid_notice(hdev, "GameSir (OUI E4:17:D8) detected, spoofing as Xbox One 1697 (0x02DD)\n");
-+			xdata->quirks |= XPADNEO_QUIRK_SIMPLE_CLONE;
-+			hdev->product = 0x02DD;
-+		}
-+
-+		/* The rest we can identify by name then fine-tune by device mac */
-+		int i;
-+		for (i = 0; xpadneo_02e0_spoof_names[i]; i++) {
-+			if (!strcmp(hdev->name, xpadneo_02e0_spoof_names[i]))
-+				break;
-+		}
-+		if (xpadneo_02e0_spoof_names[i]) {
-+			hid_notice(hdev, "%s detected, spoofing as Xbox One 1697 (0x02DD) to bypass SDL3 HIDAPI\n",
-+				   hdev->name);
-+			xdata->quirks |= XPADNEO_QUIRK_NO_GUIDE_BTN;
-+
-+			/*
-+			 * 8BitDo M30: X and Y face buttons are physically swapped
-+			 * relative to the standard Xbox layout. Swap bits 2 and 3
-+			 * of data[14] in raw_event to correct BTN_NORTH ↔ BTN_WEST.
-+			 */
-+			if (!strcmp(hdev->name, "8BitDo M30 gamepad"))
-+				xdata->quirks |= XPADNEO_QUIRK_SWAP_XY;
-+
-+			/*
-+			 * GuliKit Controller XW: all share the same device name but
-+			 * have different hardware revisions requiring different quirks,
-+			 * identified by MAC address OUI.
-+			 */
-+			if (!strcmp(hdev->name, "GuliKit Controller XW")) {
-+				if (strncasecmp("98:B6:EA", hdev->uniq, 8) == 0)
-+					xdata->quirks |= XPADNEO_QUIRK_NO_PULSE |
-+							 XPADNEO_QUIRK_NO_TRIGGER_RUMBLE |
-+							 XPADNEO_QUIRK_REVERSE_MASK;
-+				else if (strncasecmp("98:B6:EC", hdev->uniq, 8) == 0)
-+					xdata->quirks |= XPADNEO_QUIRK_SIMPLE_CLONE |
-+							 XPADNEO_QUIRK_SWAPPED_MASK;
-+				else
-+					/*
-+					 * Unknown GuliKit hardware revision: apply a safe
-+					 * default.  Without NO_PULSE the welcome sequence
-+					 * sends pulse timing params the controller ignores,
-+					 * leaving all motors running indefinitely.
-+					 * SIMPLE_CLONE (NO_PULSE + NO_MOTOR_MASK +
-+					 * NO_TRIGGER_RUMBLE) sends a zero-magnitude stop
-+					 * packet and avoids trigger-motor commands that
-+					 * clone hardware typically does not support.
-+					 */
-+					xdata->quirks |= XPADNEO_QUIRK_SIMPLE_CLONE;
-+			}
-+
-+			/* Force all devices to be recognized as "Xbox Wireless Controller" */
-+			strscpy(hdev->name, "Xbox Wireless Controller", sizeof(hdev->name));
-+			hdev->product = 0x02DD;
++		if (padded || record) {
++			hid_notice(hdev, "fixing up button mapping\n");
++			rdesc[92] = 0x0C;	/* 15 buttons -> 12 buttons */
++			rdesc[102] = 0x0C;	/* 15 bits -> 12 bits buttons */
++			if (record)
++				rdesc[114] = 0x03;	/* Consumer Record -> constant */
++			xdata->quirks |= XPADNEO_QUIRK_LINUX_BUTTONS;
 +		}
 +	}
 +
-+	/*
-+	 * Treat all real Xbox One S 1708 Bluetooth variants like the 02E0
-+	 * third-party SDL3 bypass path by spoofing them as Xbox One 1697
-+	 * (0x02DD) after the descriptor-specific fixups above have already run.
-+	 * This keeps higher-level controller consumers on the same identity
-+	 * across 02E0, 02FD, and 0B20.
-+	 */
-+	if ((hdev->product == 0x02E0) || (hdev->product == 0x02FD) || (hdev->product == 0x0B20)) {
-+		hid_notice(hdev, "spoofing Xbox One S variant as Xbox One 1697 (0x02DD)\n");
-+		hdev->product = 0x02DD;
-+	}
++	fixup_xbe2_paddles(hdev, rdesc, *rsize);
++	fixup_xbox_one_identity(xdata);
 +
 +	return rdesc;
 +}
-diff -Naur linux-clean/drivers/hid/xpadneo/events.c linux-patched/drivers/hid/xpadneo/events.c
---- linux-clean/drivers/hid/xpadneo/events.c	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/events.c	2026-09-09 07:27:52.814849331 +0300
-@@ -0,0 +1,392 @@
+diff --git a/drivers/hid/xpadneo/events.c b/drivers/hid/xpadneo/events.c
+new file mode 100644
+index 0000000..04177d8
+--- /dev/null
++++ b/drivers/hid/xpadneo/events.c
+@@ -0,0 +1,661 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +
 +/*
@@ -1068,6 +1338,148 @@ diff -Naur linux-clean/drivers/hid/xpadneo/events.c linux-patched/drivers/hid/xp
 +/* XBE2 controllers support four profiles */
 +#define XPADNEO_XBE2_PROFILES_MAX 4
 +
++/*
++ * The Xbox button sits loosely in its frame and its contact chatters: the
++ * controller reports short additional presses right before or after the real
++ * one, and may drop the button for a report while it is held. Presses that
++ * follow each other within this time belong to the same press. This is a
++ * lower bound: the work may run later, depending on HZ and system load, which
++ * only delays the events of the button a little more.
++ */
++#define XPADNEO_XBOX_BUTTON_DEBOUNCE_MS 60
++
++/* the current jiffy has already begun, so wait for one more to not fall short */
++#define XBOX_BUTTON_DEBOUNCE_JIFFIES (msecs_to_jiffies(XPADNEO_XBOX_BUTTON_DEBOUNCE_MS) + 1)
++
++/*
++ * Another button pressed this shortly after the Xbox button was released
++ * still counts as pressed together with it. This tolerates a contact dropout
++ * of a report or a slightly early release during a button combination.
++ */
++#define XPADNEO_XBOX_BUTTON_GRACE_MS 20
++
++/*
++ * Controllers in Linux mode send a sparse button bitmap in report 0x01.
++ * Each layout lists the source bit of every button, indexed by the
++ * consecutive button position that xpadneo exposes.
++ */
++#define LINUX_BUTTONS_OFFSET	14
++#define LINUX_BUTTONS_MAX_LEN	4
++
++struct linux_button {
++	u8 byte;
++	u8 bit;
++};
++
++struct linux_button_layout {
++	const struct linux_button *buttons;
++	u8 count;
++	u8 report_size;
++};
++
++/* without a Share button, Back is sent in the bit that otherwise carries Share */
++static const struct linux_button linux_buttons[] = {
++	{ 14, 0 }, { 14, 1 },	/* A, B */
++	{ 14, 3 }, { 14, 4 },	/* X, Y */
++	{ 14, 6 }, { 14, 7 },	/* LB, RB */
++	{ 16, 0 }, { 15, 3 },	/* Back, Menu */
++	{ 15, 5 }, { 15, 6 },	/* LS, RS */
++	{ 15, 4 },		/* Xbox */
++};
++
++static const struct linux_button linux_buttons_share[] = {
++	{ 14, 0 }, { 14, 1 },	/* A, B */
++	{ 14, 3 }, { 14, 4 },	/* X, Y */
++	{ 14, 6 }, { 14, 7 },	/* LB, RB */
++	{ 15, 2 }, { 15, 3 },	/* Back, Menu */
++	{ 15, 5 }, { 15, 6 },	/* LS, RS */
++	{ 15, 4 },		/* Xbox */
++	{ 16, 0 },		/* Share */
++};
++
++static const struct linux_button linux_buttons_compact[] = {
++	{ 14, 0 }, { 14, 1 },	/* A, B */
++	{ 14, 3 }, { 14, 4 },	/* X, Y */
++	{ 14, 6 }, { 14, 7 },	/* LB, RB */
++	{ 15, 2 }, { 15, 3 },	/* Back, Menu */
++	{ 15, 5 }, { 15, 6 },	/* LS, RS */
++	{ 15, 4 },		/* Xbox */
++};
++
++#ifdef static_assert
++static_assert(ARRAY_SIZE(linux_buttons) <= 16);
++static_assert(ARRAY_SIZE(linux_buttons_share) <= 16);
++static_assert(ARRAY_SIZE(linux_buttons_compact) <= 16);
++#endif
++
++static const struct linux_button_layout linux_layout = {
++	.buttons = linux_buttons,
++	.count = ARRAY_SIZE(linux_buttons),
++	.report_size = 17,
++};
++
++static const struct linux_button_layout linux_layout_share = {
++	.buttons = linux_buttons_share,
++	.count = ARRAY_SIZE(linux_buttons_share),
++	.report_size = 17,
++};
++
++static const struct linux_button_layout linux_layout_compact = {
++	.buttons = linux_buttons_compact,
++	.count = ARRAY_SIZE(linux_buttons_compact),
++	.report_size = 16,
++};
++
++/*
++ * Repack the sparse button bitmap into the consecutive buttons declared by
++ * the patched descriptor. Bits that the layout does not describe have no
++ * place in that descriptor and are dropped, but logged once, so unknown
++ * buttons of new controllers get noticed. A broken layout is a driver bug,
++ * a report shorter than the layout is logged once, and both leave the
++ * report unchanged.
++ */
++static void remap_linux_buttons(struct hid_device *hdev, u8 *data, int reportsize,
++				const struct linux_button_layout *layout)
++{
++	u8 used[LINUX_BUTTONS_MAX_LEN] = { 0 };
++	unsigned int len, i;
++	u16 bits = 0;
++
++	if (WARN_ON_ONCE(layout->count > 16 ||
++			 layout->report_size < LINUX_BUTTONS_OFFSET + 2 ||
++			 layout->report_size > LINUX_BUTTONS_OFFSET + LINUX_BUTTONS_MAX_LEN))
++		return;
++	if (reportsize < layout->report_size) {
++		hid_notice_once(hdev,
++				"Linux button report too short (%d < %u bytes), buttons not remapped\n",
++				reportsize, layout->report_size);
++		return;
++	}
++
++	len = layout->report_size - LINUX_BUTTONS_OFFSET;
++	for (i = 0; i < layout->count; i++) {
++		const struct linux_button *b = &layout->buttons[i];
++
++		if (WARN_ON_ONCE(b->byte < LINUX_BUTTONS_OFFSET ||
++				 b->byte >= layout->report_size || b->bit > 7))
++			return;
++		used[b->byte - LINUX_BUTTONS_OFFSET] |= BIT(b->bit);
++		if (data[b->byte] & BIT(b->bit))
++			bits |= BIT(i);
++	}
++
++	for (i = 0; i < len; i++)
++		if (data[LINUX_BUTTONS_OFFSET + i] & ~used[i])
++			hid_notice_once(hdev,
++					"dropping unknown bits 0x%02x in byte %u of the Linux button report\n",
++					data[LINUX_BUTTONS_OFFSET + i] & ~used[i],
++					LINUX_BUTTONS_OFFSET + i);
++
++	memset(&data[LINUX_BUTTONS_OFFSET], 0, len);
++	data[LINUX_BUTTONS_OFFSET + 0] = (u8)(bits & 0xFF);
++	data[LINUX_BUTTONS_OFFSET + 1] = (u8)(bits >> 8);
++}
++
 +static bool param_gamepad_compliance = 1;
 +module_param_named(gamepad_compliance, param_gamepad_compliance, bool, 0444);
 +MODULE_PARM_DESC(gamepad_compliance,
@@ -1086,6 +1498,43 @@ diff -Naur linux-clean/drivers/hid/xpadneo/events.c linux-patched/drivers/hid/xp
 +		 "(bool) Disable use Xbox logo button as shift. Will prohibit profile switching when enabled. "
 +		 "0: disable, 1: enable (default).");
 +
++/* the Xbox button was used as a shift key, so its release must not send a press */
++static void shift_mode_used(struct xpadneo_devdata *xdata)
++{
++	scoped_guard(spinlock_irqsave, &xdata->xbox_lock)
++		xdata->profile_switched = true;
++}
++
++/* buttons that act together with the Xbox button */
++enum shift_button {
++	SHIFT_BUTTON_A,
++	SHIFT_BUTTON_B,
++	SHIFT_BUTTON_X,
++	SHIFT_BUTTON_Y,
++	SHIFT_BUTTON_SELECT,
++};
++
++/*
++ * hid-core passes on every usage of a variable field with each report, so a
++ * held button shows up again whenever something else in the report changes.
++ * Let each press act once, also if the button was held before the Xbox button.
++ *
++ * Returns whether the button has to act now.
++ */
++static bool shift_button_event(struct xpadneo_devdata *xdata, enum shift_button button,
++			       __s32 value)
++{
++	u8 mask = BIT(button);
++	bool handled = xdata->shift_handled & mask;
++
++	if (value)
++		xdata->shift_handled |= mask;
++	else
++		xdata->shift_handled &= ~mask;
++
++	return value && !handled;
++}
++
 +static void switch_profile(struct xpadneo_devdata *xdata, const u8 profile, const bool emulated)
 +{
 +	if (xdata->profile != profile) {
@@ -1095,7 +1544,112 @@ diff -Naur linux-clean/drivers/hid/xpadneo/events.c linux-patched/drivers/hid/xp
 +
 +	/* Indicate to profile emulation that a request was made */
 +	if (emulated)
-+		xdata->profile_switched = true;
++		shift_mode_used(xdata);
++}
++
++/*
++ * The Xbox button counts as released now. This is called with the lock held,
++ * which also covers sending the input events that are still due, so a new
++ * press cannot be reported before them.
++ */
++static void xbox_button_released(struct xpadneo_devdata *xdata)
++{
++	struct input_dev *gamepad = xdata->gamepad.idev;
++	struct input_dev *idev = xdata->xbox_idev;
++	bool click = xdata->shift_mode && !xdata->profile_switched;
++
++	xdata->xbox_release_pending = false;
++	xdata->xbox_idev = NULL;
++	xdata->shift_mode = false;
++	xdata->profile_switched = false;
++
++	if (idev) {
++		/* the press was already passed on */
++		input_report_key(idev, BTN_XBOX, 0);
++		input_sync(idev);
++	} else if (click && gamepad) {
++		/* replay cached event */
++		input_report_key(gamepad, BTN_XBOX, 1);
++		input_sync(gamepad);
++		/* synthesize the release to remove the scan code */
++		input_report_key(gamepad, BTN_XBOX, 0);
++		input_sync(gamepad);
++	}
++}
++
++/*
++ * The Xbox button acts as a shift key: its press is cached, and the input
++ * events are only sent when it is released without having pressed another
++ * button. With the shift mode disabled, its press is passed on to the given
++ * input device instead. Either way, a press counts immediately, but the
++ * release only counts after the button stayed released for the debounce time.
++ *
++ * Returns whether the event has to be passed on.
++ */
++static bool xbox_button_event(struct xpadneo_devdata *xdata, struct input_dev *idev, bool pressed)
++{
++	guard(spinlock_irqsave)(&xdata->xbox_lock);
++
++	if (!pressed) {
++		if ((xdata->shift_mode || xdata->xbox_idev) && !xdata->xbox_release_pending) {
++			xdata->xbox_release_pending = true;
++			xdata->xbox_released_at = jiffies;
++			schedule_delayed_work(&xdata->xbox_release_work,
++					      XBOX_BUTTON_DEBOUNCE_JIFFIES);
++		}
++		return false;
++	}
++
++	/* a pending release was contact chatter, the button is still held */
++	xdata->xbox_release_pending = false;
++	if (xdata->shift_mode || xdata->xbox_idev)
++		return false;
++
++	if (param_disable_shift_mode) {
++		xdata->xbox_idev = idev;
++		return true;
++	}
++
++	xdata->shift_mode = true;
++	xdata->shift_handled = 0;
++	return false;
++}
++
++/*
++ * Another button was pressed while the release of the Xbox button is being
++ * debounced. Unless it closely follows the release, finish the release now,
++ * so the input events of the Xbox button are sent before the other button.
++ */
++static void xbox_button_flush(struct xpadneo_devdata *xdata)
++{
++	unsigned long grace = msecs_to_jiffies(XPADNEO_XBOX_BUTTON_GRACE_MS);
++
++	guard(spinlock_irqsave)(&xdata->xbox_lock);
++
++	if (xdata->xbox_release_pending && !time_before(jiffies, xdata->xbox_released_at + grace))
++		xbox_button_released(xdata);
++}
++
++static void xbox_button_release_worker(struct work_struct *work)
++{
++	struct xpadneo_devdata *xdata =
++	    container_of(to_delayed_work(work), struct xpadneo_devdata, xbox_release_work);
++	unsigned long deadline;
++
++	guard(spinlock_irqsave)(&xdata->xbox_lock);
++
++	/* the button was pressed again, or the release is already finished */
++	if (!xdata->xbox_release_pending)
++		return;
++
++	/* this work was queued for an earlier release, wait for the latest one */
++	deadline = xdata->xbox_released_at + XBOX_BUTTON_DEBOUNCE_JIFFIES;
++	if (time_before(jiffies, deadline)) {
++		schedule_delayed_work(&xdata->xbox_release_work, deadline - jiffies);
++		return;
++	}
++
++	xbox_button_released(xdata);
 +}
 +
 +static void switch_triggers(struct xpadneo_devdata *xdata, const u8 mode)
@@ -1134,51 +1688,39 @@ diff -Naur linux-clean/drivers/hid/xpadneo/events.c linux-patched/drivers/hid/xp
 +		memcpy(&xdata->input_report_0x01, data, size);
 +	}
 +
++	xpadneo_debug_hid_report(hdev, HID_INPUT_REPORT, data, reportsize);
++
 +	/* we are taking care of the battery report ourselves */
 +	if (xdata->battery.report_id && report->id == xdata->battery.report_id && reportsize == 2) {
 +		xpadneo_power_update(xdata, data[1]);
 +		return -1;
 +	}
 +
-+	/* correct button mapping of Xbox controllers in Linux mode */
-+	if ((xdata->quirks & XPADNEO_QUIRK_LINUX_BUTTONS) &&
-+	    report->id == 1 && reportsize >= 17) {
-+		u16 bits = 0;
-+
-+		bits |= (data[14] & (BIT(0) | BIT(1))) >> 0;	/* A, B */
-+		bits |= (data[14] & (BIT(3) | BIT(4))) >> 1;	/* X, Y */
-+		bits |= (data[14] & (BIT(6) | BIT(7))) >> 2;	/* LB, RB */
-+		if (xdata->quirks & XPADNEO_QUIRK_SHARE_BUTTON)
-+			bits |= (data[15] & BIT(2)) << 4;	/* Back */
-+		else
-+			bits |= (data[16] & BIT(0)) << 6;	/* Back */
-+		bits |= (data[15] & BIT(3)) << 4;	/* Menu */
-+		bits |= (data[15] & BIT(5)) << 3;	/* LS */
-+		bits |= (data[15] & BIT(6)) << 3;	/* RS */
-+		bits |= (data[15] & BIT(4)) << 6;	/* Xbox */
-+		if (xdata->quirks & XPADNEO_QUIRK_SHARE_BUTTON)
-+			bits |= (data[16] & BIT(0)) << 11;	/* Share */
-+		data[14] = (u8)((bits >> 0) & 0xFF);
-+		data[15] = (u8)((bits >> 8) & 0xFF);
-+		data[16] = 0;
++	/*
++	 * Some third-party controllers expose the old 306-byte legacy
++	 * descriptor with a compact 10-button bitmap, but actually send the
++	 * sparse Linux/Android-style bitmap from newer Xbox controllers.
++	 */
++	if (!(xdata->quirks & XPADNEO_QUIRK_LINUX_BUTTONS) &&
++	    report->id == 1 && reportsize >= 17 &&
++	    xdata->original_rsize == 306 && !xdata->capabilities.share_button &&
++	    ((data[15] & (BIT(3) | BIT(4) | BIT(5) | BIT(6))) || (data[16] & BIT(0)))) {
++		hid_info(hdev, "detected sparse Linux button report with legacy descriptor\n");
++		xdata->quirks |= XPADNEO_QUIRK_LINUX_BUTTONS;
 +	}
 +
-+	/*
-+	 * Handle Share button for Xbox Series X|S (0x0B13) in native (non-remapped)
-+	 * mode. The firmware's button-12 slot (data[15] bit 3) carries Menu/Start as
-+	 * a ghost signal; the physical Share button is at data[16] bit 0, outside the
-+	 * 15-button HID descriptor and ignored by HID core. Inject it directly to the
-+	 * keyboard device for native Linux consumers. Steam reads from hidraw (post
-+	 * raw_event) and handles both data[15] bit 3 (Menu) and data[16] bit 0
-+	 * (Share) itself. NOTE: do NOT modify data[15] here — Steam needs it intact.
-+	 */
-+	if ((xdata->quirks & XPADNEO_QUIRK_MENU_GHOST) &&
-+	    !(xdata->quirks & XPADNEO_QUIRK_LINUX_BUTTONS) &&
-+	    report->id == 1 && reportsize >= 17) {
-+		if (xdata->keyboard.idev) {
-+			input_report_key(xdata->keyboard.idev, BTN_SHARE, data[16] & BIT(0));
-+			xdata->keyboard.sync = true;
-+		}
++	/* correct button mapping of Xbox controllers in Linux mode */
++	if ((xdata->quirks & XPADNEO_QUIRK_LINUX_BUTTONS) && report->id == 1) {
++		const struct linux_button_layout *layout;
++
++		if (reportsize == 16)
++			layout = &linux_layout_compact;
++		else if (xdata->capabilities.share_button)
++			layout = &linux_layout_share;
++		else
++			layout = &linux_layout;
++
++		remap_linux_buttons(hdev, data, reportsize, layout);
 +	}
 +
 +	/* swap button A with B and X with Y for Nintendo style controllers */
@@ -1187,17 +1729,17 @@ diff -Naur linux-clean/drivers/hid/xpadneo/events.c linux-patched/drivers/hid/xp
 +		data[14] = SWAP_BITS(data[14], 2, 3);
 +	}
 +
-+	/* swap X (BTN_NORTH) with Y (BTN_WEST) for controllers with non-standard XY layout */
-+	if ((xdata->quirks & XPADNEO_QUIRK_SWAP_XY) && report->id == 1 && reportsize >= 15) {
++	/* swap button X with Y for controllers with the X and Y labels swapped */
++	if ((xdata->quirks & XPADNEO_QUIRK_SWAP_XY) && report->id == 1 && reportsize >= 15)
 +		data[14] = SWAP_BITS(data[14], 2, 3);
-+	}
 +
 +	/* XBE2: track the current controller settings */
 +	if (report->id == 1 && reportsize >= 20) {
-+		if (!(xdata->quirks & XPADNEO_QUIRK_USE_HW_PROFILES)) {
-+			hid_info(hdev, "mapping profiles detected\n");
-+			xdata->quirks |= XPADNEO_QUIRK_USE_HW_PROFILES;
-+		}
++		if (!xdata->capabilities.hw_profiles)
++			hid_warn_once(hdev,
++				      "profile reports received but hw profile usage was not detected, "
++				      "please report this along with device details so we can add a quirk\n");
++
 +		if (reportsize == 55) {
 +			hid_notice_once(hdev,
 +					"detected broken XBE2 v1 packet format, please update the firmware\n");
@@ -1227,16 +1769,30 @@ diff -Naur linux-clean/drivers/hid/xpadneo/events.c linux-patched/drivers/hid/xp
 +	struct input_dev *gamepad = xdata->gamepad.idev;
 +	struct input_dev *keyboard = xdata->keyboard.idev;
 +
++	/* a button pressed after the Xbox button must not overtake its delayed events */
++	if ((usage->type == EV_KEY) && (usage->code != BTN_XBOX) &&
++	    (field->flags & HID_MAIN_ITEM_VARIABLE) &&
++	    value && !field->value[usage->usage_index])
++		xbox_button_flush(xdata);
++
 +	if (xpadneo_mouse_event(xdata, usage, value))
 +		goto stop_processing;
 +
-+	if ((usage->type == EV_KEY) && (usage->code == BTN_GRIPL)) {
++	if (usage->hid == 0xC0081) {
 +		if (gamepad && xdata->profile == 0) {
 +			/* report the paddles individually */
 +			input_report_key(gamepad, BTN_GRIPR, (value & 1) ? 1 : 0);
 +			input_report_key(gamepad, BTN_GRIPR2, (value & 2) ? 1 : 0);
 +			input_report_key(gamepad, BTN_GRIPL, (value & 4) ? 1 : 0);
 +			input_report_key(gamepad, BTN_GRIPL2, (value & 8) ? 1 : 0);
++			xdata->gamepad.sync = true;
++		}
++		goto stop_processing;
++	} else if ((usage->type == EV_KEY)
++		   && (usage->code >= BTN_GRIPL) && (usage->code <= BTN_GRIPR2)) {
++		/* paddles split by HID-BPF, see mappings */
++		if (gamepad && xdata->profile == 0) {
++			input_report_key(gamepad, usage->code, value);
 +			xdata->gamepad.sync = true;
 +		}
 +		goto stop_processing;
@@ -1260,49 +1816,12 @@ diff -Naur linux-clean/drivers/hid/xpadneo/events.c linux-patched/drivers/hid/xp
 +			xdata->last_abs_rz = value;
 +			break;
 +		}
-+	} else if (!param_disable_shift_mode && (usage->type == EV_KEY)
-+		   && (usage->code == BTN_XBOX)) {
-+		/*
-+		 * Handle the Xbox logo button: We want to cache the button
-+		 * down event to allow for profile switching. The button will
-+		 * act as a shift key and only send the input events when
-+		 * released without pressing an additional button.
-+		 */
-+
-+		if (!xdata->shift_mode && (value == 1)) {
-+			/* cache this event */
-+			xdata->shift_mode = true;
-+		} else if (xdata->shift_mode && (value == 0)) {
-+			xdata->shift_mode = false;
-+			if (xdata->profile_switched) {
-+				xdata->profile_switched = false;
-+			} else {
-+				/* replay cached event */
-+				input_report_key(gamepad, BTN_XBOX, 1);
-+				input_sync(gamepad);
-+				/* synthesize the release to remove the scan code */
-+				input_report_key(gamepad, BTN_XBOX, 0);
-+				input_sync(gamepad);
-+			}
-+		}
-+		goto stop_processing;
-+	} else if ((usage->type == EV_KEY) && (usage->code == BTN_SHARE)) {
-+		if ((xdata->quirks & XPADNEO_QUIRK_MENU_GHOST) &&
-+		    !(xdata->quirks & XPADNEO_QUIRK_LINUX_BUTTONS)) {
-+			/*
-+			 * For Xbox Series X|S (0x0B13) in native mode, HID usage 0x09000C
-+			 * (button-12 slot, data[15] bit 3) carries Menu/Start, not Share.
-+			 * The real Share button is injected directly from data[16] in
-+			 * raw_event. Redirect this event to BTN_START on the gamepad so
-+			 * native Linux apps see the correct button, while Steam continues
-+			 * to read the unmodified hidraw data and handle Menu itself.
-+			 */
-+			if (!gamepad)
-+				goto stop_processing;
-+			input_report_key(gamepad, BTN_START, value);
-+			xdata->gamepad.sync = true;
++	} else if ((usage->type == EV_KEY) && (usage->code == BTN_XBOX)) {
++		/* handle the Xbox logo button as a shift key, or debounce and pass it on */
++		if (!xbox_button_event(xdata, field->hidinput ? field->hidinput->input : NULL,
++				       value != 0))
 +			goto stop_processing;
-+		}
++	} else if ((usage->type == EV_KEY) && (usage->code == BTN_SHARE)) {
 +		/* move the Share button to the keyboard device */
 +		if (!keyboard)
 +			goto keyboard_missing;
@@ -1312,30 +1831,31 @@ diff -Naur linux-clean/drivers/hid/xpadneo/events.c linux-patched/drivers/hid/xp
 +	} else if (xdata->shift_mode && (usage->type == EV_KEY)) {
 +		hid_notice_once(hdev,
 +				"shift mode active: operation of the Xbox button may be limited in Steam Input\n");
-+		if (!(xdata->quirks & XPADNEO_QUIRK_USE_HW_PROFILES)) {
++		if (!xdata->capabilities.hw_profiles) {
 +			switch (usage->code) {
 +			case BTN_A:
-+				if (value == 1)
++				if (shift_button_event(xdata, SHIFT_BUTTON_A, value))
 +					switch_profile(xdata, 0, true);
 +				goto stop_processing;
 +			case BTN_B:
-+				if (value == 1)
++				if (shift_button_event(xdata, SHIFT_BUTTON_B, value))
 +					switch_profile(xdata, 1, true);
 +				goto stop_processing;
 +			case BTN_X:
-+				if (value == 1)
++				if (shift_button_event(xdata, SHIFT_BUTTON_X, value))
 +					switch_profile(xdata, 2, true);
 +				goto stop_processing;
 +			case BTN_Y:
-+				if (value == 1)
++				if (shift_button_event(xdata, SHIFT_BUTTON_Y, value))
 +					switch_profile(xdata, 3, true);
 +				goto stop_processing;
 +			}
 +		}
 +		switch (usage->code) {
 +		case BTN_SELECT:
-+			if ((value == 1) && xpadneo_mouse_toggle(xdata))
-+				xdata->profile_switched = true;
++			if (shift_button_event(xdata, SHIFT_BUTTON_SELECT, value) &&
++			    xpadneo_mouse_toggle(xdata))
++				shift_mode_used(xdata);
 +			goto stop_processing;
 +		}
 +	}
@@ -1385,10 +1905,18 @@ diff -Naur linux-clean/drivers/hid/xpadneo/events.c linux-patched/drivers/hid/xp
 +		hid_info(hdev, "consumer control detected\n");
 +		xdata->consumer.idev = hi->input;
 +		return 0;
++	case HID_GD_MOUSE:
++		hid_info(hdev, "mouse detected\n");
++		xdata->mouse.idev = hi->input;
++		return 0;
 +	case 0xFF000005:
 +		/* FIXME: this is no longer in the current firmware */
-+		hid_info(hdev, "mapping profiles detected\n");
-+		xdata->quirks |= XPADNEO_QUIRK_USE_HW_PROFILES;
++		if (!xdata->capabilities.hw_profiles)
++			hid_info(hdev, "mapping profiles detected\n");
++		xdata->capabilities.hw_profiles = true;
++		return 0;
++	case 0xFF450063:
++		hid_info(hdev, "vendor application ignored\n");
 +		return 0;
 +	default:
 +		hid_warn(hdev, "unhandled input application 0x%x\n", hi->application);
@@ -1425,9 +1953,8 @@ diff -Naur linux-clean/drivers/hid/xpadneo/events.c linux-patched/drivers/hid/xp
 +		__clear_bit(KEY_RECORD, gamepad->keybit);
 +		__clear_bit(KEY_UNKNOWN, gamepad->keybit);
 +
-+
-+		/* ensure all four paddles exist as part of the gamepad */
-+		if (test_bit(BTN_GRIPL, gamepad->keybit)) {
++		/* BTN_GRIPL is already set by mapping the paddle usages */
++		if (xdata->capabilities.paddles) {
 +			__set_bit(BTN_GRIPR, gamepad->keybit);
 +			__set_bit(BTN_GRIPL2, gamepad->keybit);
 +			__set_bit(BTN_GRIPR2, gamepad->keybit);
@@ -1440,9 +1967,23 @@ diff -Naur linux-clean/drivers/hid/xpadneo/events.c linux-patched/drivers/hid/xp
 +
 +	return 0;
 +}
-diff -Naur linux-clean/drivers/hid/xpadneo/helpers.h linux-patched/drivers/hid/xpadneo/helpers.h
---- linux-clean/drivers/hid/xpadneo/helpers.h	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/helpers.h	2026-09-09 07:27:35.536964085 +0300
++
++void xpadneo_events_init(struct xpadneo_devdata *xdata)
++{
++	spin_lock_init(&xdata->xbox_lock);
++	INIT_DELAYED_WORK(&xdata->xbox_release_work, xbox_button_release_worker);
++}
++
++void xpadneo_events_remove(struct xpadneo_devdata *xdata)
++{
++	/* no events arrive while the device is removed, so the work cannot be queued again */
++	cancel_delayed_work_sync(&xdata->xbox_release_work);
++}
+diff --git a/drivers/hid/xpadneo/helpers.h b/drivers/hid/xpadneo/helpers.h
+new file mode 100644
+index 0000000..61bc681
+--- /dev/null
++++ b/drivers/hid/xpadneo/helpers.h
 @@ -0,0 +1,38 @@
 +/* SPDX-License-Identifier: GPL-2.0-only */
 +
@@ -1482,33 +2023,11 @@ diff -Naur linux-clean/drivers/hid/xpadneo/helpers.h linux-patched/drivers/hid/x
 +	(((v)>>(b1)&1) == ((v)>>(b2)&1)?(v):(v^(1ULL<<(b1))^(1ULL<<(b2))))
 +
 +#endif
-diff -Naur linux-clean/drivers/hid/xpadneo/Kconfig linux-patched/drivers/hid/xpadneo/Kconfig
---- linux-clean/drivers/hid/xpadneo/Kconfig	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/Kconfig	2026-09-09 07:28:18.020682503 +0300
-@@ -0,0 +1,20 @@
-+# SPDX-License-Identifier: GPL-2.0-only
-+config HID_XPADNEO
-+	tristate "Xbox Wireless Controller Bluetooth support (xpadneo)"
-+	depends on HID && BT_HIDP
-+	help
-+	  Support for Xbox One S/X, Xbox Series X|S, and Xbox Elite Series 2
-+	  controllers connected via Bluetooth.
-+
-+	  This driver provides advanced features including:
-+	  - Force feedback (rumble) support for main and trigger motors
-+	  - Battery level reporting
-+	  - Profile switching (Elite controllers)
-+	  - Mouse mode emulation
-+	  - Improved button mappings
-+
-+	  This driver will be preferred over the generic HID driver for
-+	  Xbox controllers connected via Bluetooth.
-+
-+	  To compile this driver as a module, choose M here: the module
-+	  will be called hid-xpadneo.
-diff -Naur linux-clean/drivers/hid/xpadneo/keyboard.c linux-patched/drivers/hid/xpadneo/keyboard.c
---- linux-clean/drivers/hid/xpadneo/keyboard.c	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/keyboard.c	2026-09-09 07:27:35.536964085 +0300
+diff --git a/drivers/hid/xpadneo/keyboard.c b/drivers/hid/xpadneo/keyboard.c
+new file mode 100644
+index 0000000..0fb3549
+--- /dev/null
++++ b/drivers/hid/xpadneo/keyboard.c
 @@ -0,0 +1,46 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +
@@ -1556,33 +2075,12 @@ diff -Naur linux-clean/drivers/hid/xpadneo/keyboard.c linux-patched/drivers/hid/
 +{
 +	xpadneo_synthetic_remove(xdata, "keyboard", &xdata->keyboard);
 +}
-diff -Naur linux-clean/drivers/hid/xpadneo/Makefile linux-patched/drivers/hid/xpadneo/Makefile
---- linux-clean/drivers/hid/xpadneo/Makefile	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/Makefile	2026-09-09 07:28:18.020717643 +0300
-@@ -0,0 +1,19 @@
-+# SPDX-License-Identifier: GPL-2.0-only
-+
-+ccflags-y += -DVERSION=38c904b
-+
-+obj-$(CONFIG_HID_XPADNEO) += hid-xpadneo.o
-+
-+hid-xpadneo-y := \
-+	consumer.o \
-+	core.o \
-+	debug.o \
-+	device.o \
-+	events.o \
-+	keyboard.o \
-+	mappings.o \
-+	mouse.o \
-+	power.o \
-+	quirks.o \
-+	rumble.o \
-+	synthetic.o
-diff -Naur linux-clean/drivers/hid/xpadneo/mappings.c linux-patched/drivers/hid/xpadneo/mappings.c
---- linux-clean/drivers/hid/xpadneo/mappings.c	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/mappings.c	2026-09-09 07:27:52.814849331 +0300
-@@ -0,0 +1,126 @@
+diff --git a/drivers/hid/xpadneo/mappings.c b/drivers/hid/xpadneo/mappings.c
+new file mode 100644
+index 0000000..4b2d9a5
+--- /dev/null
++++ b/drivers/hid/xpadneo/mappings.c
+@@ -0,0 +1,183 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +
 +/*
@@ -1678,7 +2176,34 @@ diff -Naur linux-clean/drivers/hid/xpadneo/mappings.c linux-patched/drivers/hid/
 +	USAGE_IGN(0x9001A),
 +	USAGE_IGN(0x9001C),
 +	USAGE_IGN(0xC00B9),	/* KEY_SHUFFLE button */
++	USAGE_IGN(0xFF450063),	/* vendor application */
 +};
++
++/* same bit order as the combined paddle usage, see the event handler */
++static const u16 split_paddle_codes[] = { BTN_GRIPR, BTN_GRIPR2, BTN_GRIPL, BTN_GRIPL2 };
++
++/*
++ * XBE2: The mainline HID-BPF program "Microsoft__Xbox-Elite-2" rewrites the
++ * combined paddle usage into its own gamepad collection with four single-bit
++ * buttons 0x15..0x18, and the kernel then probes the device again with that
++ * descriptor. These usages collide with the ignored copies of the broken v1
++ * packet format, so only accept them in the exact layout of the program.
++ */
++static bool is_split_paddles(const struct hid_field *field)
++{
++	int i;
++
++	if (field->application != HID_GD_GAMEPAD || field->report_size != 1 ||
++	    field->report_count != ARRAY_SIZE(split_paddle_codes) ||
++	    field->maxusage != ARRAY_SIZE(split_paddle_codes))
++		return false;
++
++	for (i = 0; i < ARRAY_SIZE(split_paddle_codes); i++)
++		if (field->usage[i].hid != 0x90015 + i)
++			return false;
++
++	return true;
++}
 +
 +#define map_usage_clear(ev) \
 +	hid_map_usage_clear(hi, usage, bit, max, (ev).event_type, (ev).input_code)
@@ -1689,11 +2214,41 @@ diff -Naur linux-clean/drivers/hid/xpadneo/mappings.c linux-patched/drivers/hid/
 +	struct xpadneo_devdata *xdata = hid_get_drvdata(hdev);
 +	int i = 0;
 +
++	/*
++	 * A mouse application maps its buttons to BTN_LEFT etc. by itself;
++	 * the gamepad table would turn them into BTN_A/B/X, which makes udev
++	 * tag the device as a joystick and libinput ignore it.
++	 */
++	if (field->application == HID_GD_MOUSE)
++		return MAP_AUTO;
++
 +	if (usage->hid == HID_DC_BATTERYSTRENGTH) {
 +		xdata->battery.report_id = field->report->id;
 +		hid_info(hdev, "battery detected\n");
 +
 +		return MAP_IGNORE;
++	}
++
++	if (is_split_paddles(field)) {
++		if (!xdata->capabilities.paddles)
++			hid_info(hdev, "paddles detected\n");
++		xdata->capabilities.paddles = true;
++		hid_map_usage_clear(hi, usage, bit, max, EV_KEY,
++				    split_paddle_codes[usage->hid - 0x90015]);
++		return MAP_STATIC;
++	}
++
++	switch (usage->hid) {
++	case 0xC0081:
++		if (!xdata->capabilities.paddles)
++			hid_info(hdev, "paddles detected\n");
++		xdata->capabilities.paddles = true;
++		break;
++	case 0xC0085:
++		if (!xdata->capabilities.hw_profiles)
++			hid_info(hdev, "mapping profiles detected\n");
++		xdata->capabilities.hw_profiles = true;
++		break;
 +	}
 +
 +	for (i = 0; i < ARRAY_SIZE(usage_maps); i++) {
@@ -1709,10 +2264,12 @@ diff -Naur linux-clean/drivers/hid/xpadneo/mappings.c linux-patched/drivers/hid/
 +	/* let HID handle this */
 +	return MAP_AUTO;
 +}
-diff -Naur linux-clean/drivers/hid/xpadneo/mouse.c linux-patched/drivers/hid/xpadneo/mouse.c
---- linux-clean/drivers/hid/xpadneo/mouse.c	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/mouse.c	2026-09-09 07:27:35.536964085 +0300
-@@ -0,0 +1,278 @@
+diff --git a/drivers/hid/xpadneo/mouse.c b/drivers/hid/xpadneo/mouse.c
+new file mode 100644
+index 0000000..df9e53b
+--- /dev/null
++++ b/drivers/hid/xpadneo/mouse.c
+@@ -0,0 +1,283 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +
 +/*
@@ -1835,6 +2392,11 @@ diff -Naur linux-clean/drivers/hid/xpadneo/mouse.c linux-patched/drivers/hid/xpa
 +			xdata->mouse_state.wheel_y =
 +			    rescale_axis(value - 32768, XPADNEO_MOUSE_MOVEMENT_DEADZONE);
 +			return 1;
++		/*
++		 * The triggers are crossed on purpose: the right trigger sends the
++		 * left mouse button, so the hand that clicks does not move the
++		 * pointer.
++		 */
 +		case ABS_RZ:
 +			/* TODO: Implement haptic feedback */
 +			if (xdata->mouse_state.analog_button.left
@@ -1991,10 +2553,12 @@ diff -Naur linux-clean/drivers/hid/xpadneo/mouse.c linux-patched/drivers/hid/xpa
 +
 +	xpadneo_synthetic_remove(xdata, "mouse", &xdata->mouse);
 +}
-diff -Naur linux-clean/drivers/hid/xpadneo/power.c linux-patched/drivers/hid/xpadneo/power.c
---- linux-clean/drivers/hid/xpadneo/power.c	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/power.c	2026-09-09 07:27:35.536964085 +0300
-@@ -0,0 +1,184 @@
+diff --git a/drivers/hid/xpadneo/power.c b/drivers/hid/xpadneo/power.c
+new file mode 100644
+index 0000000..af3fd49
+--- /dev/null
++++ b/drivers/hid/xpadneo/power.c
+@@ -0,0 +1,191 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +
 +/*
@@ -2042,6 +2606,11 @@ diff -Naur linux-clean/drivers/hid/xpadneo/power.c linux-patched/drivers/hid/xpa
 +	};
 +
 +	u8 flags = xdata->battery.flags;
++
++	/*
++	 * Clamp to the known power_supply range until higher-capacity states are modeled
++	 * explicitly.
++	 */
 +	u8 level = min(3, XPADNEO_BATTERY_CAPACITY_LEVEL(flags));
 +	bool online = XPADNEO_PSY_ONLINE(flags);
 +	bool charging = XPADNEO_BATTERY_CHARGING(flags);
@@ -2177,12 +2746,16 @@ diff -Naur linux-clean/drivers/hid/xpadneo/power.c linux-patched/drivers/hid/xpa
 +	xdata->battery.name = NULL;
 +	xdata->battery.name_pnc = NULL;
 +
-+	hid_info(hdev, "battery removed\n");
++	/* the power supply is only registered after the first battery report */
++	if (xdata->battery.psy)
++		hid_info(hdev, "battery removed\n");
 +}
-diff -Naur linux-clean/drivers/hid/xpadneo/quirks.c linux-patched/drivers/hid/xpadneo/quirks.c
---- linux-clean/drivers/hid/xpadneo/quirks.c	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/quirks.c	2026-09-09 07:27:35.536964085 +0300
-@@ -0,0 +1,172 @@
+diff --git a/drivers/hid/xpadneo/quirks.c b/drivers/hid/xpadneo/quirks.c
+new file mode 100644
+index 0000000..1db7011
+--- /dev/null
++++ b/drivers/hid/xpadneo/quirks.c
+@@ -0,0 +1,217 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +
 +/*
@@ -2202,16 +2775,17 @@ diff -Naur linux-clean/drivers/hid/xpadneo/quirks.c linux-patched/drivers/hid/xp
 +module_param_array_named(quirks, param_quirks.args, charp, &param_quirks.nargs, 0644);
 +MODULE_PARM_DESC(quirks,
 +		 "(string) Override or change device quirks, specify as: \"MAC1{:,+,-}quirks1[,...16]\""
-+		 ", MAC format = 11:22:33:44:55:66"
++		 ", MAC format = 11:22:33:44:55:66 (unique ID if not Bluetooth)"
 +		 ", no pulse parameters = " __stringify(XPADNEO_QUIRK_NO_PULSE)
 +		 ", no trigger rumble = " __stringify(XPADNEO_QUIRK_NO_TRIGGER_RUMBLE)
 +		 ", no motor masking = " __stringify(XPADNEO_QUIRK_NO_MOTOR_MASK)
 +		 ", use Linux button mappings = " __stringify(XPADNEO_QUIRK_LINUX_BUTTONS)
 +		 ", use Nintendo mappings = " __stringify(XPADNEO_QUIRK_NINTENDO)
-+		 ", use Share button mappings = " __stringify(XPADNEO_QUIRK_SHARE_BUTTON)
 +		 ", reversed motor masking = " __stringify(XPADNEO_QUIRK_REVERSE_MASK)
 +		 ", swapped motor masking = " __stringify(XPADNEO_QUIRK_SWAPPED_MASK)
-+		 ", apply no heuristics = " __stringify(XPADNEO_QUIRK_NO_HEURISTICS));
++		 ", apply no heuristics = " __stringify(XPADNEO_QUIRK_NO_HEURISTICS)
++		 ", no main rumble = " __stringify(XPADNEO_QUIRK_NO_MAIN_RUMBLE)
++		 ", swap X and Y = " __stringify(XPADNEO_QUIRK_SWAP_XY));
 +
 +#define DEVICE_NAME_QUIRK(n, f) \
 +	{ .name_match = (n), .name_len = sizeof(n) - 1, .flags = (f) }
@@ -2234,8 +2808,23 @@ diff -Naur linux-clean/drivers/hid/xpadneo/quirks.c linux-patched/drivers/hid/xp
 +			 XPADNEO_QUIRK_REVERSE_MASK),
 +	DEVICE_OUI_QUIRK("98:B6:EC",
 +			 XPADNEO_QUIRK_SIMPLE_CLONE | XPADNEO_QUIRK_SWAPPED_MASK),
++	DEVICE_OUI_QUIRK("A0:5A:54", XPADNEO_QUIRK_LINUX_BUTTONS),
 +	DEVICE_OUI_QUIRK("A0:5A:5D", XPADNEO_QUIRK_NO_HAPTICS),
 +	DEVICE_OUI_QUIRK("E4:17:D8", XPADNEO_QUIRK_SIMPLE_CLONE),
++};
++
++/*
++ * Clones which claim a genuine PID but report a firmware version that
++ * genuine controllers with this PID never use. Match versions exactly so
++ * genuine controllers on old firmware cannot be caught by accident.
++ */
++static const struct {
++	u16 vendor;
++	u16 product;
++	u32 version;
++} gamesir_firmwares[] = {
++	{ 0x045E, 0x02E0, 0x0000011B },	/* Nova 2 Lite, classic firmware 1.1b */
++	{ 0x045E, 0x0B13, 0x00000023 },	/* T4 Nova Lite, classic firmware 0.23 */
 +};
 +
 +int xpadneo_quirks_init(struct xpadneo_devdata *xdata)
@@ -2243,21 +2832,26 @@ diff -Naur linux-clean/drivers/hid/xpadneo/quirks.c linux-patched/drivers/hid/xp
 +	struct hid_device *hdev = xdata->hdev;
 +	struct input_dev *gamepad = xdata->gamepad.idev;
 +	u32 quirks_set = 0, quirks_unset = 0, quirks_override = U32_MAX;
++	/* only Bluetooth devices carry their MAC address as unique ID */
++	bool has_mac = (hdev->bus == BUS_BLUETOOTH);
 +	u8 oui_byte = 0;
 +	char oui[3] = { };
 +
 +	for (int i = 0; i < ARRAY_SIZE(quirks); i++) {
 +		const struct quirk *q = &quirks[i];
 +
-+		if (q->name_match && (strncmp(q->name_match, gamepad->name, q->name_len) == 0))
++		if (q->name_match && gamepad->name
++		    && (strncmp(q->name_match, gamepad->name, q->name_len) == 0))
 +			xdata->quirks |= q->flags;
 +
-+		if (q->oui_match && (strncasecmp(q->oui_match, gamepad->uniq, 8) == 0))
++		if (has_mac && q->oui_match && gamepad->uniq
++		    && (strncasecmp(q->oui_match, gamepad->uniq, 8) == 0))
 +			xdata->quirks |= q->flags;
 +	}
 +
 +	kernel_param_lock(THIS_MODULE);
-+	for (int i = 0; i < param_quirks.nargs; i++) {
++	/* an empty unique ID would match every argument */
++	for (int i = 0; gamepad->uniq && gamepad->uniq[0] && (i < param_quirks.nargs); i++) {
 +		const char *arg = param_quirks.args[i];
 +		size_t uniq_len = strnlen(gamepad->uniq, 18);
 +		size_t arg_len = strnlen(arg, 128);
@@ -2322,6 +2916,7 @@ diff -Naur linux-clean/drivers/hid/xpadneo/quirks.c linux-patched/drivers/hid/xp
 +	 */
 +	if (((xdata->quirks & XPADNEO_QUIRK_NO_HEURISTICS) == 0)
 +	    && ((xdata->quirks & XPADNEO_QUIRK_SIMPLE_CLONE) == 0)
++	    && has_mac
 +	    && (strscpy(oui, gamepad->uniq, sizeof(oui)) == -E2BIG)
 +	    && (kstrtou8(oui, 16, &oui_byte) == 0)) {
 +		/*
@@ -2336,10 +2931,33 @@ diff -Naur linux-clean/drivers/hid/xpadneo/quirks.c linux-patched/drivers/hid/xp
 +		}
 +	}
 +
++	/*
++	 * Some GameSir devices use MAC addresses with neither the LAA nor
++	 * the multicast bit set, so also detect them by their firmware
++	 * version.
++	 */
++	for (int i = 0; i < ARRAY_SIZE(gamesir_firmwares); i++) {
++		if (((xdata->quirks & XPADNEO_QUIRK_NO_HEURISTICS) == 0)
++		    && ((xdata->quirks & XPADNEO_QUIRK_SIMPLE_CLONE) == 0)
++		    && (xdata->original_vendor == gamesir_firmwares[i].vendor)
++		    && (xdata->original_product == gamesir_firmwares[i].product)
++		    && (xdata->original_version == gamesir_firmwares[i].version)) {
++			hid_info(hdev, "enabling heuristic GameSir quirks (firmware %x.%02x)\n",
++				 xdata->original_version >> 8, (u8)xdata->original_version);
++			xdata->quirks |= XPADNEO_QUIRK_SIMPLE_CLONE;
++		}
++	}
++
 +	/* handle quirk flags which remove a behavior after heuristics */
 +	if (quirks_unset > 0) {
 +		hid_info(hdev, "quirks removed: %s flag 0x%08X\n", gamepad->uniq, quirks_unset);
 +		xdata->quirks &= ~quirks_unset;
++	}
++
++	if (xdata->quirks & XPADNEO_QUIRK_RESERVED) {
++		hid_warn(hdev, "reserved quirks flags 0x%08x ignored\n",
++			 xdata->quirks & XPADNEO_QUIRK_RESERVED);
++		xdata->quirks &= ~XPADNEO_QUIRK_RESERVED;
 +	}
 +
 +	if (xdata->quirks > 0)
@@ -2355,10 +2973,12 @@ diff -Naur linux-clean/drivers/hid/xpadneo/quirks.c linux-patched/drivers/hid/xp
 +	if (xdata->quirks > 0)
 +		hid_info(hdev, "removing controller quirks: 0x%08x\n", xdata->quirks);
 +}
-diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xpadneo/rumble.c
---- linux-clean/drivers/hid/xpadneo/rumble.c	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/rumble.c	2026-09-09 07:27:52.815265569 +0300
-@@ -0,0 +1,479 @@
+diff --git a/drivers/hid/xpadneo/rumble.c b/drivers/hid/xpadneo/rumble.c
+new file mode 100644
+index 0000000..3fa0854
+--- /dev/null
++++ b/drivers/hid/xpadneo/rumble.c
+@@ -0,0 +1,523 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +
 +/*
@@ -2371,10 +2991,14 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +#include <linux/atomic.h>
 +#include <linux/delay.h>
 +#include <linux/module.h>
++#include <linux/slab.h>
 +#include <linux/smp.h>
 +
 +#include "xpadneo.h"
 +#include "helpers.h"
++
++/* always include last */
++#include "compat.h"
 +
 +/* module parameter "trigger_rumble_mode" */
 +#define PARAM_TRIGGER_RUMBLE_PRESSURE 0
@@ -2396,6 +3020,10 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +MODULE_PARM_DESC(ff_connect_notify,
 +		 "(bool) Connection notification using force feedback. 1: enable, 0: disable.");
 +
++static bool param_force_disable_hogp;
++module_param_named(force_disable_hogp, param_force_disable_hogp, bool, 0644);
++MODULE_PARM_DESC(force_disable_hogp,
++		 "(bool) Forcefully disables the HOGP rumble path for testing. 1: disable, 0: enable.");
 +static struct workqueue_struct *rumble_wq;
 +
 +inline void xpadneo_rumble_streaming_set(struct xpadneo_devdata *xdata, const bool enabled)
@@ -2442,7 +3070,7 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +		if (unlikely(!xpadneo_rumble_streaming_get(xdata)))
 +			goto check_pending;
 +
-+		if (unlikely(xdata->quirks & XPADNEO_QUIRK_NO_TRIGGER_RUMBLE)) {
++		if (unlikely(!xdata->capabilities.trigger_rumble)) {
 +			/* do not send these bits if not supported */
 +			r->data.enable &= ~XBOX_RUMBLE_TRIGGERS;
 +		} else {
@@ -2451,9 +3079,14 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +			r->data.magnitude_right = xdata->rumble.data.magnitude_right;
 +		}
 +
-+		/* main motors */
-+		r->data.magnitude_strong = xdata->rumble.data.magnitude_strong;
-+		r->data.magnitude_weak = xdata->rumble.data.magnitude_weak;
++		if (unlikely(!xdata->capabilities.main_rumble)) {
++			/* do not send these bits if not supported */
++			r->data.enable &= ~XBOX_RUMBLE_MAIN;
++		} else {
++			/* main motors */
++			r->data.magnitude_strong = xdata->rumble.data.magnitude_strong;
++			r->data.magnitude_weak = xdata->rumble.data.magnitude_weak;
++		}
 +
 +		/* do not reprogram motors that have not changed */
 +		if (unlikely(xdata->rumble.shadow.magnitude_strong == r->data.magnitude_strong))
@@ -2485,7 +3118,9 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +			r->data.enable = SWAP_BITS(SWAP_BITS(r->data.enable, 0, 2), 1, 3);
 +	}
 +
-+	ret = xpadneo_device_output_report(hdev, (__u8 *) r, sizeof(*r), xdata->uses_hogp);
++	ret = xpadneo_device_output_report(hdev, (__u8 *) r, sizeof(*r),
++					   xdata->uses_hogp && !param_force_disable_hogp);
++
 +	if (ret < 0)
 +		hid_warn(hdev, "failed to send rumble report: %d\n", ret);
 +
@@ -2581,14 +3216,19 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +	return 0;
 +}
 +
++/*
++ * Send one test pattern. The quirks below modify the report in place, so the
++ * caller must refill it before each test. It must not point to the stack,
++ * because transports like usbhid map the output buffer for DMA.
++ */
 +static void rumble_test(char *which, const struct xpadneo_devdata *xdata,
-+			struct xpadneo_rumble_report pck)
++			struct xpadneo_rumble_report *pck)
 +{
-+	enum xpadneo_rumble_motors enabled = pck.data.enable;
++	enum xpadneo_rumble_motors enabled = pck->data.enable;
 +
 +	hid_info(xdata->hdev, "testing %s: sustain %dms release %dms loop %d wait 30ms\n", which,
-+		 pck.data.pulse_sustain_10ms * 10, pck.data.pulse_release_10ms * 10,
-+		 pck.data.loop_count);
++		 pck->data.pulse_sustain_10ms * 10, pck->data.pulse_release_10ms * 10,
++		 pck->data.loop_count);
 +
 +	/*
 +	 * XPADNEO_QUIRK_NO_MOTOR_MASK:
@@ -2596,24 +3236,25 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +	 * the magnitude to 0 instead.
 +	 */
 +	if (xdata->quirks & XPADNEO_QUIRK_NO_MOTOR_MASK) {
-+		pck.data.enable = XBOX_RUMBLE_ALL;
++		pck->data.enable = XBOX_RUMBLE_ALL;
 +		if (!(enabled & XBOX_RUMBLE_WEAK))
-+			pck.data.magnitude_weak = 0;
++			pck->data.magnitude_weak = 0;
 +		if (!(enabled & XBOX_RUMBLE_STRONG))
-+			pck.data.magnitude_strong = 0;
++			pck->data.magnitude_strong = 0;
 +		if (!(enabled & XBOX_RUMBLE_RIGHT))
-+			pck.data.magnitude_right = 0;
++			pck->data.magnitude_right = 0;
 +		if (!(enabled & XBOX_RUMBLE_LEFT))
-+			pck.data.magnitude_left = 0;
++			pck->data.magnitude_left = 0;
 +	}
 +
 +	/*
-+	 * XPADNEO_QUIRK_NO_TRIGGER_RUMBLE:
-+	 * The controller does not support trigger rumble, so filter for the main motors
-+	 * only if we enabled all before.
++	 * The controller does not support main or trigger rumble, or it was disabled, so
++	 * filter for the remaining motors if we enabled all before.
 +	 */
-+	if (xdata->quirks & XPADNEO_QUIRK_NO_TRIGGER_RUMBLE)
-+		pck.data.enable &= XBOX_RUMBLE_MAIN;
++	if (!xdata->capabilities.main_rumble)
++		pck->data.enable &= ~XBOX_RUMBLE_MAIN;
++	if (!xdata->capabilities.trigger_rumble)
++		pck->data.enable &= ~XBOX_RUMBLE_TRIGGERS;
 +
 +	/*
 +	 * XPADNEO_QUIRK_REVERSE_MASK:
@@ -2621,7 +3262,7 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +	 * the bits to reverse it.
 +	 */
 +	if (xdata->quirks & XPADNEO_QUIRK_REVERSE_MASK)
-+		pck.data.enable = SWAP_BITS(SWAP_BITS(pck.data.enable, 1, 2), 0, 3);
++		pck->data.enable = SWAP_BITS(SWAP_BITS(pck->data.enable, 1, 2), 0, 3);
 +
 +	/*
 +	 * XPADNEO_QUIRK_SWAPPED_MASK:
@@ -2629,32 +3270,29 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +	 * the main motors.
 +	 */
 +	if (xdata->quirks & XPADNEO_QUIRK_SWAPPED_MASK)
-+		pck.data.enable = SWAP_BITS(SWAP_BITS(pck.data.enable, 0, 2), 1, 3);
++		pck->data.enable = SWAP_BITS(SWAP_BITS(pck->data.enable, 0, 2), 1, 3);
 +
-+	xpadneo_device_output_report(xdata->hdev, (u8 *)&pck, sizeof(pck), xdata->uses_hogp);
++	xpadneo_device_output_report(xdata->hdev, (u8 *)pck, sizeof(*pck), xdata->uses_hogp
++				     && !param_force_disable_hogp);
 +	msleep(300);
 +
 +	/*
 +	 * XPADNEO_QUIRK_NO_PULSE:
 +	 * The controller doesn't support timing parameters of the rumble command, so we manually
-+	 * stop the motors by sending a zero-magnitude report.
++	 * stop the motors.
 +	 *
-+	 * Zero ALL magnitudes, not just the ones for the motor(s) under test.  The
-+	 * pck struct retains the full set of magnitudes initialised in rumble_welcome
-+	 * (weak=40, strong=20, right=10, left=10); if only the tested motor's field
-+	 * is zeroed the others remain non-zero in the packet.  Controllers that do
-+	 * not honour the enable mask (many clone devices) treat every non-zero
-+	 * magnitude field as active and keep rumbling.  Zeroing everything is safe
-+	 * for controllers that do honour the mask: they only update the motor(s)
-+	 * indicated by pck.data.enable and ignore the rest.
++	 * Zero all magnitudes, not just those of the motors under test: the packet still carries
++	 * the welcome magnitudes of the other motors, and clones that ignore the enable mask keep
++	 * every motor with a non-zero magnitude running. Controllers that honour the mask only
++	 * update the enabled motors anyway.
 +	 */
 +	if (xdata->quirks & XPADNEO_QUIRK_NO_PULSE) {
-+		pck.data.magnitude_weak = 0;
-+		pck.data.magnitude_strong = 0;
-+		pck.data.magnitude_right = 0;
-+		pck.data.magnitude_left = 0;
-+		xpadneo_device_output_report(xdata->hdev, (u8 *)&pck, sizeof(pck),
-+					     xdata->uses_hogp);
++		pck->data.magnitude_weak = 0;
++		pck->data.magnitude_strong = 0;
++		pck->data.magnitude_right = 0;
++		pck->data.magnitude_left = 0;
++		xpadneo_device_output_report(xdata->hdev, (u8 *)pck, sizeof(*pck), xdata->uses_hogp
++					     && !param_force_disable_hogp);
 +	}
 +	msleep(30);
 +}
@@ -2662,6 +3300,7 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +static void rumble_welcome(const struct xpadneo_devdata *xdata)
 +{
 +	struct xpadneo_rumble_report pck = { };
++	struct xpadneo_rumble_report *buf;
 +
 +	pck.report_id = XPADNEO_XBOX_RUMBLE_REPORT;
 +
@@ -2685,16 +3324,27 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +		pck.data.loop_count = 2;
 +	}
 +
-+	pck.data.enable = XBOX_RUMBLE_WEAK;
-+	rumble_test("weak motor", xdata, pck);
++	buf = kmemdup(&pck, sizeof(pck), GFP_KERNEL);
++	if (!buf)
++		return;
 +
-+	pck.data.enable = XBOX_RUMBLE_STRONG;
-+	rumble_test("strong motor", xdata, pck);
++	if (xdata->capabilities.main_rumble) {
++		*buf = pck;
++		buf->data.enable = XBOX_RUMBLE_WEAK;
++		rumble_test("weak motor", xdata, buf);
 +
-+	if (!(xdata->quirks & XPADNEO_QUIRK_NO_TRIGGER_RUMBLE)) {
-+		pck.data.enable = XBOX_RUMBLE_TRIGGERS;
-+		rumble_test("trigger motors", xdata, pck);
++		*buf = pck;
++		buf->data.enable = XBOX_RUMBLE_STRONG;
++		rumble_test("strong motor", xdata, buf);
 +	}
++
++	if (xdata->capabilities.trigger_rumble) {
++		*buf = pck;
++		buf->data.enable = XBOX_RUMBLE_TRIGGERS;
++		rumble_test("trigger motors", xdata, buf);
++	}
++
++	kfree(buf);
 +}
 +
 +static void rumble_welcome_worker(struct work_struct *work)
@@ -2789,8 +3439,14 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +	if (xdata->rumble.output_report_dmabuf == NULL)
 +		return -ENOMEM;
 +
-+	if (param_trigger_rumble_mode == PARAM_TRIGGER_RUMBLE_DISABLE)
-+		xdata->quirks |= XPADNEO_QUIRK_NO_TRIGGER_RUMBLE;
++	/*
++	 * Announce only the motors that the controller has and the user wants to use, so a
++	 * disabled trigger rumble mode hides the trigger motors, too.
++	 */
++	xdata->capabilities.main_rumble = !(xdata->quirks & XPADNEO_QUIRK_NO_MAIN_RUMBLE);
++	xdata->capabilities.trigger_rumble =
++	    !(xdata->quirks & XPADNEO_QUIRK_NO_TRIGGER_RUMBLE) &&
++	    param_trigger_rumble_mode != PARAM_TRIGGER_RUMBLE_DISABLE;
 +
 +	/* set capabilities */
 +	input_set_capability(gamepad, EV_FF, FF_RUMBLE);
@@ -2803,7 +3459,15 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +	gamepad->ff->erase = ff_erase_effect;
 +	gamepad->ff->playback = rumble_playback;
 +
-+	if (param_ff_connect_notify)
++	if (!xdata->capabilities.main_rumble && !xdata->capabilities.trigger_rumble)
++		hid_info(hdev, "no rumble motors announced\n");
++
++	/*
++	 * Controllers without motors still accept rumble reports, so keep the force feedback
++	 * device for games that expect one, but there is nothing to feel in a welcome rumble.
++	 */
++	if (param_ff_connect_notify &&
++	    (xdata->capabilities.main_rumble || xdata->capabilities.trigger_rumble))
 +		queue_work(rumble_wq, &xdata->rumble.init_worker);
 +	else
 +		/* publish readiness once all rumble state is initialized */
@@ -2838,9 +3502,11 @@ diff -Naur linux-clean/drivers/hid/xpadneo/rumble.c linux-patched/drivers/hid/xp
 +	cancel_work_sync(&xdata->rumble.init_worker);
 +	cancel_work_sync(&xdata->rumble.worker);
 +}
-diff -Naur linux-clean/drivers/hid/xpadneo/synthetic.c linux-patched/drivers/hid/xpadneo/synthetic.c
---- linux-clean/drivers/hid/xpadneo/synthetic.c	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/synthetic.c	2026-09-09 07:27:35.536964085 +0300
+diff --git a/drivers/hid/xpadneo/synthetic.c b/drivers/hid/xpadneo/synthetic.c
+new file mode 100644
+index 0000000..c2b6835
+--- /dev/null
++++ b/drivers/hid/xpadneo/synthetic.c
 @@ -0,0 +1,81 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +
@@ -2923,10 +3589,12 @@ diff -Naur linux-clean/drivers/hid/xpadneo/synthetic.c linux-patched/drivers/hid
 +		hid_info(hdev, "%s removed\n", name);
 +	}
 +}
-diff -Naur linux-clean/drivers/hid/xpadneo/xpadneo.h linux-patched/drivers/hid/xpadneo/xpadneo.h
---- linux-clean/drivers/hid/xpadneo/xpadneo.h	1970-01-01 02:00:00.000000000 +0200
-+++ linux-patched/drivers/hid/xpadneo/xpadneo.h	2026-09-09 07:27:52.815265569 +0300
-@@ -0,0 +1,256 @@
+diff --git a/drivers/hid/xpadneo/xpadneo.h b/drivers/hid/xpadneo/xpadneo.h
+new file mode 100644
+index 0000000..7470463
+--- /dev/null
++++ b/drivers/hid/xpadneo/xpadneo.h
+@@ -0,0 +1,284 @@
 +/* SPDX-License-Identifier: GPL-2.0-only */
 +
 +/*
@@ -2961,17 +3629,18 @@ diff -Naur linux-clean/drivers/hid/xpadneo/xpadneo.h linux-patched/drivers/hid/x
 +#define XPADNEO_QUIRK_NO_PULSE          1
 +#define XPADNEO_QUIRK_NO_TRIGGER_RUMBLE 2
 +#define XPADNEO_QUIRK_NO_MOTOR_MASK     4
-+#define XPADNEO_QUIRK_USE_HW_PROFILES   8
++#define XPADNEO_QUIRK_RESERVED_8        8
 +#define XPADNEO_QUIRK_LINUX_BUTTONS     16
 +#define XPADNEO_QUIRK_NINTENDO          32
-+#define XPADNEO_QUIRK_SHARE_BUTTON      64
++#define XPADNEO_QUIRK_RESERVED_64       64
 +#define XPADNEO_QUIRK_REVERSE_MASK      128
 +#define XPADNEO_QUIRK_SWAPPED_MASK      256
 +#define XPADNEO_QUIRK_NO_HEURISTICS     512
-+#define XPADNEO_QUIRK_MENU_GHOST        1024
-+#define XPADNEO_QUIRK_RAW_RUMBLE        2048
-+#define XPADNEO_QUIRK_NO_GUIDE_BTN      4096
-+#define XPADNEO_QUIRK_SWAP_XY           8192
++#define XPADNEO_QUIRK_NO_MAIN_RUMBLE    1024
++#define XPADNEO_QUIRK_SWAP_XY           2048
++
++/* reserved quirk bits */
++#define XPADNEO_QUIRK_RESERVED (XPADNEO_QUIRK_RESERVED_8|XPADNEO_QUIRK_RESERVED_64)
 +
 +/* common quirk combinations */
 +#define XPADNEO_QUIRK_NO_HAPTICS        (XPADNEO_QUIRK_NO_PULSE|XPADNEO_QUIRK_NO_MOTOR_MASK)
@@ -2979,6 +3648,11 @@ diff -Naur linux-clean/drivers/hid/xpadneo/xpadneo.h linux-patched/drivers/hid/x
 +
 +/* report number for rumble commands */
 +#define XPADNEO_XBOX_RUMBLE_REPORT 0x03
++
++/* HID device flags stored in hid_device_id.driver_data */
++#define XPADNEO_DEVFLAG_CAP_SHARE_BUTTON BIT(0)
++#define XPADNEO_DEVFLAG_SKIP_HEURISTICS  BIT(1)
++#define XPADNEO_DEVFLAG_NO_RUMBLE        BIT(2)
 +
 +/* maximum length of report 0x01 for duplicate packet filtering */
 +#define XPADNEO_REPORT_0x01_LENGTH (55+1)
@@ -3055,16 +3729,36 @@ diff -Naur linux-clean/drivers/hid/xpadneo/xpadneo.h linux-patched/drivers/hid/x
 +	short int missing_reported;
 +
 +	/* revert fixups on removal */
++	u16 original_vendor;
 +	u16 original_product;
 +	u32 original_version;
 +
 +	/* quirk flags */
 +	unsigned int original_rsize;
 +	u32 quirks;
++	u32 device_flags;
 +
 +	/* profile switching */
 +	bool shift_mode, profile_switched;
++	u8 shift_handled;
 +	u8 last_profile, profile;
++
++	/* debouncing of the Xbox button, the lock orders its release against a new press */
++	spinlock_t xbox_lock;
++	struct delayed_work xbox_release_work;
++	unsigned long xbox_released_at;
++	bool xbox_release_pending;
++	/* got the press of the Xbox button if it is not used as a shift key */
++	struct input_dev *xbox_idev;
++
++	/* detected device capabilities */
++	struct {
++		bool hw_profiles;
++		bool paddles;
++		bool share_button;
++		bool main_rumble;
++		bool trigger_rumble;
++	} capabilities;
 +
 +	/* HOGP protocol */
 +	bool uses_hogp;
@@ -3124,9 +3818,9 @@ diff -Naur linux-clean/drivers/hid/xpadneo/xpadneo.h linux-patched/drivers/hid/x
 +				     struct xpadneo_subdevice *);
 +
 +/* xpadneo descriptor debug helpers */
-+extern void xpadneo_debug_hid_report(struct hid_device *, const struct xpadneo_rumble_report *,
-+				     const size_t);
-+extern void xpadneo_debug_descriptor(struct hid_device *, const __u8 *, unsigned int);
++extern void xpadneo_debug_hid_report(const struct hid_device *, enum hid_report_type,
++				     const void *, const size_t);
++extern void xpadneo_debug_descriptor(const struct xpadneo_devdata *, const __u8 *, unsigned int);
 +
 +/* xpadneo core device functions */
 +extern void xpadneo_device_report(struct hid_device *, struct hid_report *);
@@ -3178,8 +3872,12 @@ diff -Naur linux-clean/drivers/hid/xpadneo/xpadneo.h linux-patched/drivers/hid/x
 +extern int xpadneo_events_raw_event(struct hid_device *, struct hid_report *, u8 *, int);
 +extern int xpadneo_events_event(struct hid_device *, struct hid_field *, struct hid_usage *, __s32);
 +extern int xpadneo_events_input_configured(struct hid_device *, struct hid_input *);
++extern void xpadneo_events_init(struct xpadneo_devdata *);
++extern void xpadneo_events_remove(struct xpadneo_devdata *);
 +
 +/* module parameters */
 +extern bool xpadneo_param_enable_pid_spoof(void);
 +
 +#endif
+-- 
+2.56.0

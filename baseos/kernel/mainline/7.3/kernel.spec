@@ -74,7 +74,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 200
+%define customver 201
 %endif
 
 Release:%{customver}%{?eactag}.nobara%{?dist}
@@ -1271,6 +1271,14 @@ fi
 %files
 
 %changelog
+* Mon Dec 07 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 7.3.8-201
+- Update xpadneo to v0.11-pre-133 (GE's fork, nobara branch rebased onto
+  upstream master c7d0e53), generated with the upstream patch generator
+- xpadneo: hid-microsoft keeps its Xbox controller entries when xpadneo is
+  disabled, instead of having them removed
+- xpadneo: no PID spoofing, no hidraw node and no shift mode by default,
+  third-party and Xbox One S controllers identify as 0x02DD, as before
+
 * Sun Dec 06 2026 LionHeartP <LionHeartP@proton.me> - 7.3.8-200
 - Update to 7.3.8
 

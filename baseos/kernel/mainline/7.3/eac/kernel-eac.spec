@@ -6,7 +6,7 @@
 %global _sourcedir %(d="%{_sourcedir}"; [ -f "$d/genconfig.py" ] || d="$d/.."; cd "$d" && pwd)
 %global nobara_eac 1
 # Refuse to build from a kernel.spec this file wasn't generated from
-%global nobara_eac_base_sha256 fa094c3f1fd5f36c0050f6bb20bc905170ba7e4306ef8041646dbe4655d671c5
+%global nobara_eac_base_sha256 bafe86c6921ce14c0465a0135aba56d648d53dc914ae955bebe99963ae9ad5ff
 %if "%(f="%{_sourcedir}/kernel.spec"; [ -f "$f" ] && sha256sum "$f" | cut -c1-64 || echo %{nobara_eac_base_sha256})" != "%{nobara_eac_base_sha256}"
 %{error:../kernel.spec changed since kernel-eac.spec was generated: run ./update-eac-spec.sh}
 %endif
@@ -87,7 +87,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 200
+%define customver 201
 %endif
 
 Release:%{customver}%{?eactag}.nobara%{?dist}
@@ -1284,6 +1284,14 @@ fi
 %files
 
 %changelog
+* Mon Dec 07 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 7.3.8-201
+- Update xpadneo to v0.11-pre-133 (GE's fork, nobara branch rebased onto
+  upstream master c7d0e53), generated with the upstream patch generator
+- xpadneo: hid-microsoft keeps its Xbox controller entries when xpadneo is
+  disabled, instead of having them removed
+- xpadneo: no PID spoofing, no hidraw node and no shift mode by default,
+  third-party and Xbox One S controllers identify as 0x02DD, as before
+
 * Sun Dec 06 2026 LionHeartP <LionHeartP@proton.me> - 7.3.8-200
 - Update to 7.3.8
 
