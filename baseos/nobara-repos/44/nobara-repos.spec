@@ -3,7 +3,7 @@
 Summary:        Nobara package repositories
 Name:           nobara-repos
 Version:        44
-Release:        12%{?eln:.eln%{eln}}
+Release:        14%{?eln:.eln%{eln}}
 License:        MIT
 URL:            https://fedoraproject.org/
 
@@ -99,8 +99,10 @@ case "$family" in
         for image in /usr/lib/modules/*/vmlinuz; do
             [ -f "$image" ] || continue
             version=${image%/vmlinuz}
+            # The EAC kernels belong to their family too
+            # (6.18.66-200.lts.eac.nobara.fc44, 7.3.7-201.eac.nobara.fc44)
             case "${version##*/}" in
-                *.lts.nobara.*) lts_kernels=1 ;;
+                *.lts.nobara.*|*.lts.eac.nobara.*) lts_kernels=1 ;;
                 *.nobara.*) mainline_kernels=1 ;;
             esac
         done

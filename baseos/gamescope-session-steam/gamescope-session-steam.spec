@@ -1,11 +1,15 @@
 Name:           gamescope-session-steam
 Version:        0.2.git.201.5538cd66
-Release:        75%{?dist}
+Release:        77%{?dist}
 Summary:        Steam Deck Mode session
 
 License:        MIT
 URL:            https://github.com/nobara-project/steamdeck-edition-packages
 Source0:        %{URL}/releases/download/1.0/gamescope-session-steam.tar.gz
+# Valve's SteamOS client bootstrap (64-bit client). It is unpacked into
+# ~/.local/share/Steam on the first game-mode session.
+%global steam_jupiter_ver 1.0.0.85-13
+Source1:        https://steamdeck-packages.steamos.cloud/archlinux-mirror/jupiter-main/os/x86_64/steam-jupiter-stable-%{steam_jupiter_ver}-x86_64.pkg.tar.zst
 
 BuildArch:      noarch
 
@@ -18,7 +22,8 @@ Requires:       steam
 Requires:       opengamepadui
 
 BuildRequires:  systemd-rpm-macros
-BuildRequires:  wget
+BuildRequires:  tar
+BuildRequires:  zstd
 
 %description
 Steam Deck Mode session
@@ -28,6 +33,7 @@ Steam Deck Mode session
 
 %prep
 tar -xf %{SOURCE0}
+tar --zstd -xf %{SOURCE1} usr/lib/steam/bootstraplinux_ubuntu12_32.tar.xz
 
 %build
 
@@ -42,7 +48,7 @@ cp -rv gamescope-session-steam/usr/share/* %{buildroot}%{_datadir}
 cp -rf gamescope-session-steam/usr/libexec/* %{buildroot}%{_libexecdir}/
 cp -rf gamescope-session-steam/etc/* %{buildroot}%{_sysconfdir}/
 mv gamescope-session-steam/LICENSE .
-wget https://large-package-sources.nobaraproject.org/bootstrap_steam.tar.gz -O %{buildroot}%{_datadir}/gamescope-session-plus/bootstraplinux_ubuntu12_32.tar.xz
+install -m 644 usr/lib/steam/bootstraplinux_ubuntu12_32.tar.xz %{buildroot}%{_datadir}/gamescope-session-plus/
 
 # This lists all the files that are included in the rpm package and that
 # are going to be installed into target system where the rpm is installed.

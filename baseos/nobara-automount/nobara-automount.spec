@@ -1,7 +1,7 @@
 Summary: Manage auto-mounting of data drives via udisks2
 Name: nobara-automount
 Version: 2.0
-Release: 2%{?dist}
+Release: 6%{?dist}
 License: MIT
 Group: System Environment/Base
 URL: https://github.com/nobara-project/nobara-core-packages
@@ -17,6 +17,7 @@ BuildRequires: pkgconf-pkg-config
 BuildRequires: gtk4-devel
 BuildRequires: libadwaita-devel
 BuildRequires: glib2-devel
+BuildRequires: systemd-rpm-macros
 # NOTE: `make build` runs `cargo build --release --locked`, which needs the
 # crates in Cargo.lock. In an offline build environment (mock/koji), provide a
 # `cargo vendor` tree + .cargo/config.toml in the source tarball, or enable
@@ -68,8 +69,32 @@ fi
 %{_bindir}/nobara-drive-mount-manager
 %{_datadir}/applications/nobara-drive-mount-manager.desktop
 %{_datadir}/polkit-1/rules.d/60-nobara-automount.rules
+%{_datadir}/polkit-1/rules.d/50-nobara-automount-take-ownership.rules
+%{_libexecdir}/nobara-automount-take-ownership-check
+%{_libexecdir}/nobara-automount-rmdir
+%{_unitdir}/nobara-automount-rmdir@.service
 
 %changelog
+* Sat Dec 05 2026 Thomas Crider <gloriouseggroll@gmail.com> - 2.0-5
+- New Linux drives are writable right away: when an auto-mounted ext4, btrfs,
+  xfs or f2fs drive is mounted read-write and its top folder belongs to root,
+  the manager hands that folder (only that folder) to the user through udisks2's
+  Filesystem.TakeOwnership, with no button or dialog. It never takes a folder
+  from another user or a drive that holds an operating system, and tries once
+  per drive each time the app runs
+- New polkit rule 50-nobara-automount-take-ownership.rules lets active local
+  wheel users do this without a password, but only for a drive whose every
+  mount is under /run/media/<user>/ or /media/<user>/ (checked by
+  /usr/libexec/nobara-automount-take-ownership-check; udisks2 itself would also
+  chown "/"); anything else keeps the admin prompt
+- Turning auto-mount off now also removes the empty mount folder under
+  /run/media/<user>/ once the drive is unmounted, so mounting the drive from a
+  file manager afterwards no longer lands at "<uuid>1". It does not ask for a
+  password: the packaged nobara-automount-rmdir@.service runs the fixed helper
+  /usr/libexec/nobara-automount-rmdir, which only removes an empty, unmounted
+  /run/media/<user>/<uuid> folder, and 60-nobara-automount.rules lets active
+  local wheel users start it
+
 * Mon Nov 30 2026 Thomas Crider <gloriouseggroll@gmail.com> - 2.0-1
 - Rewrite in Rust (GTK4/libadwaita) around udisks2. Auto-mount is now persisted
   as marker-tagged /etc/fstab entries written through udisks

@@ -74,7 +74,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 200
+%define customver 201
 %endif
 
 Release:%{customver}.lts%{?eactag}.nobara%{?dist}
@@ -1321,6 +1321,15 @@ fi
 %files
 
 %changelog
+* Mon Dec 07 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 6.18.66-201
+- Update xpadneo to v0.11-pre-133 (GE's fork, nobara branch rebased onto
+  upstream master c7d0e53), generated with the upstream patch generator
+- xpadneo: hid-microsoft keeps its Xbox controller entries when xpadneo is
+  disabled, instead of having them removed
+- Fixes the hard lockup on rumble from the old 5311e2e snapshot (#682)
+- xpadneo: no PID spoofing, no hidraw node and no shift mode by default,
+  third-party and Xbox One S controllers identify as 0x02DD, as before
+
 * Fri Dec 04 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 6.18.66-200
 - Update to CachyOS 6.18.66-1 and the matching linux-cachyos-lts config
   (adds CONFIG_SND_SOC_AW88399_LIB=m)
