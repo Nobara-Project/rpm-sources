@@ -1,0 +1,107 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Thomas Crider <gloriouseggroll@gmail.com>
+Date: Tue, 8 Dec 2026 01:04:29 -0500
+Subject: [PATCH 1/2] doc: point Nobara users to nobara-sync for system updates
+
+---
+ doc/commands/distro-sync.8.rst | 20 ++++++++++++++++++++
+ doc/commands/upgrade.8.rst     | 20 ++++++++++++++++++++
+ doc/dnf5.8.rst                 | 20 ++++++++++++++++++++
+ 3 files changed, 60 insertions(+)
+
+diff --git a/doc/commands/distro-sync.8.rst b/doc/commands/distro-sync.8.rst
+index a4bca37..5f05f64 100644
+--- a/doc/commands/distro-sync.8.rst
++++ b/doc/commands/distro-sync.8.rst
+@@ -30,6 +30,26 @@ Synopsis
+ ``dnf5 distro-sync [options] [<package-spec-NPFB>...]``
+ 
+ 
++Updating Nobara
++===============
++
++On Nobara, do not use ``dnf upgrade`` (``dnf update``) or ``dnf distro-sync`` to update the
++whole system. Use ``nobara-sync cli`` or the Nobara Updater instead. They install application
++updates right away, stage kernel, driver and other core updates for the next restart, and apply
++the package migrations and fixups each Nobara release needs. A plain ``dnf upgrade`` skips all of
++that and can leave the system with a mismatched kernel or driver stack.
++
++To enforce this, ``dnf upgrade`` (``dnf update``) and ``dnf distro-sync`` refuse to run in an
++interactive terminal when no package is given. Installing, removing or upgrading individual
++packages or local ``.rpm`` files with ``dnf`` is unaffected, and so are ``--downloadonly`` runs and
++non-interactive use such as scripts.
++
++If you really need a plain full-system ``dnf upgrade`` (for example while following support
++instructions), set ``NOBARA_ALLOW_DNF_UPGRADE=1`` in the environment.
++
++See ``nobara-sync --help`` for the available subcommands.
++
++
+ Description
+ ===========
+ 
+diff --git a/doc/commands/upgrade.8.rst b/doc/commands/upgrade.8.rst
+index e868f31..b5e6dc5 100644
+--- a/doc/commands/upgrade.8.rst
++++ b/doc/commands/upgrade.8.rst
+@@ -30,6 +30,26 @@ Synopsis
+ ``dnf5 upgrade [options] [<package-spec-NPFB>|@@<group-spec>|@@<environment-spec>...]``
+ 
+ 
++Updating Nobara
++===============
++
++On Nobara, do not use ``dnf upgrade`` (``dnf update``) or ``dnf distro-sync`` to update the
++whole system. Use ``nobara-sync cli`` or the Nobara Updater instead. They install application
++updates right away, stage kernel, driver and other core updates for the next restart, and apply
++the package migrations and fixups each Nobara release needs. A plain ``dnf upgrade`` skips all of
++that and can leave the system with a mismatched kernel or driver stack.
++
++To enforce this, ``dnf upgrade`` (``dnf update``) and ``dnf distro-sync`` refuse to run in an
++interactive terminal when no package is given. Installing, removing or upgrading individual
++packages or local ``.rpm`` files with ``dnf`` is unaffected, and so are ``--downloadonly`` runs and
++non-interactive use such as scripts.
++
++If you really need a plain full-system ``dnf upgrade`` (for example while following support
++instructions), set ``NOBARA_ALLOW_DNF_UPGRADE=1`` in the environment.
++
++See ``nobara-sync --help`` for the available subcommands.
++
++
+ Description
+ ===========
+ 
+diff --git a/doc/dnf5.8.rst b/doc/dnf5.8.rst
+index 0f61929..720141c 100644
+--- a/doc/dnf5.8.rst
++++ b/doc/dnf5.8.rst
+@@ -38,6 +38,26 @@ Synopsis
+ ``dnf5 [general options] <command> [command-specific options] [<args>...]``
+ 
+ 
++Updating Nobara
++===============
++
++On Nobara, do not use ``dnf upgrade`` (``dnf update``) or ``dnf distro-sync`` to update the
++whole system. Use ``nobara-sync cli`` or the Nobara Updater instead. They install application
++updates right away, stage kernel, driver and other core updates for the next restart, and apply
++the package migrations and fixups each Nobara release needs. A plain ``dnf upgrade`` skips all of
++that and can leave the system with a mismatched kernel or driver stack.
++
++To enforce this, ``dnf upgrade`` (``dnf update``) and ``dnf distro-sync`` refuse to run in an
++interactive terminal when no package is given. Installing, removing or upgrading individual
++packages or local ``.rpm`` files with ``dnf`` is unaffected, and so are ``--downloadonly`` runs and
++non-interactive use such as scripts.
++
++If you really need a plain full-system ``dnf upgrade`` (for example while following support
++instructions), set ``NOBARA_ALLOW_DNF_UPGRADE=1`` in the environment.
++
++See ``nobara-sync --help`` for the available subcommands.
++
++
+ Description
+ ===========
+ 
+-- 
+2.56.0
+

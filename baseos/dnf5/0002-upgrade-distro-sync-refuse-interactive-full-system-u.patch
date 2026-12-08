@@ -1,0 +1,132 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Thomas Crider <gloriouseggroll@gmail.com>
+Date: Tue, 8 Dec 2026 01:14:53 -0500
+Subject: [PATCH 2/2] upgrade, distro-sync: refuse interactive full-system
+ updates, point to nobara-sync
+
+---
+ dnf5/commands/distro-sync/distro-sync.cpp | 39 +++++++++++++++++++++++
+ dnf5/commands/upgrade/upgrade.cpp         | 39 +++++++++++++++++++++++
+ 2 files changed, 78 insertions(+)
+
+diff --git a/dnf5/commands/distro-sync/distro-sync.cpp b/dnf5/commands/distro-sync/distro-sync.cpp
+index 3dbbc5f..3241d75 100644
+--- a/dnf5/commands/distro-sync/distro-sync.cpp
++++ b/dnf5/commands/distro-sync/distro-sync.cpp
+@@ -23,8 +23,43 @@
+ #include <libdnf5/conf/option_string.hpp>
+ #include <libdnf5/utils/bgettext/bgettext-lib.h>
+ 
++#include "libdnf5/utils/bgettext/bgettext-mark-domain.h"
++
++#include <libdnf5-cli/exception.hpp>
++#include <unistd.h>
++
++#include <cstdlib>
++#include <string_view>
++
+ namespace dnf5 {
+ 
++namespace {
++
++// Nobara: full-system upgrades must go through nobara-sync, which stages core
++// updates for restart and applies release migrations. Refuse a bare interactive
++// upgrade/distro-sync; scripts, mock, --downloadonly and explicit package
++// arguments are unaffected. NOBARA_ALLOW_DNF_UPGRADE=1 overrides.
++void refuse_interactive_full_system_update(Context & ctx) {
++    if (ctx.get_base().get_config().get_downloadonly_option().get_value()) {
++        return;
++    }
++    if (!isatty(STDIN_FILENO) || !isatty(STDERR_FILENO)) {
++        return;
++    }
++    const char * allow = std::getenv("NOBARA_ALLOW_DNF_UPGRADE");
++    if (allow && std::string_view(allow) == "1") {
++        return;
++    }
++    throw libdnf5::cli::CommandExitError(
++        1,
++        M_("On Nobara, update the whole system with 'nobara-sync cli' or the Nobara Updater instead of "
++           "'dnf upgrade' or 'dnf distro-sync'. They stage kernel and driver updates for restart and apply "
++           "Nobara's package migrations.\n"
++           "Upgrading specific packages ('dnf upgrade <package>') still works. See 'man dnf' for details."));
++}
++
++}  // namespace
++
+ using namespace libdnf5::cli;
+ 
+ void DistroSyncCommand::set_parent_command() {
+@@ -66,6 +101,10 @@ void DistroSyncCommand::configure() {
+     auto & context = get_context();
+     context.set_load_system_repo(true);
+     context.set_load_available_repos(Context::LoadAvailableRepos::ENABLED);
++
++    if (patterns_to_distro_sync_options->empty()) {
++        refuse_interactive_full_system_update(context);
++    }
+ }
+ 
+ void DistroSyncCommand::run() {
+diff --git a/dnf5/commands/upgrade/upgrade.cpp b/dnf5/commands/upgrade/upgrade.cpp
+index eb5ea71..99ef65e 100644
+--- a/dnf5/commands/upgrade/upgrade.cpp
++++ b/dnf5/commands/upgrade/upgrade.cpp
+@@ -22,8 +22,43 @@
+ #include <dnf5/shared_options.hpp>
+ #include <libdnf5/conf/const.hpp>
+ 
++#include "libdnf5/utils/bgettext/bgettext-mark-domain.h"
++
++#include <libdnf5-cli/exception.hpp>
++#include <unistd.h>
++
++#include <cstdlib>
++#include <string_view>
++
+ namespace dnf5 {
+ 
++namespace {
++
++// Nobara: full-system upgrades must go through nobara-sync, which stages core
++// updates for restart and applies release migrations. Refuse a bare interactive
++// upgrade/distro-sync; scripts, mock, --downloadonly and explicit package
++// arguments are unaffected. NOBARA_ALLOW_DNF_UPGRADE=1 overrides.
++void refuse_interactive_full_system_update(Context & ctx) {
++    if (ctx.get_base().get_config().get_downloadonly_option().get_value()) {
++        return;
++    }
++    if (!isatty(STDIN_FILENO) || !isatty(STDERR_FILENO)) {
++        return;
++    }
++    const char * allow = std::getenv("NOBARA_ALLOW_DNF_UPGRADE");
++    if (allow && std::string_view(allow) == "1") {
++        return;
++    }
++    throw libdnf5::cli::CommandExitError(
++        1,
++        M_("On Nobara, update the whole system with 'nobara-sync cli' or the Nobara Updater instead of "
++           "'dnf upgrade' or 'dnf distro-sync'. They stage kernel and driver updates for restart and apply "
++           "Nobara's package migrations.\n"
++           "Upgrading specific packages ('dnf upgrade <package>') still works. See 'man dnf' for details."));
++}
++
++}  // namespace
++
+ using namespace libdnf5::cli;
+ 
+ void UpgradeCommand::set_parent_command() {
+@@ -106,6 +141,10 @@ void UpgradeCommand::configure() {
+     if (!context.get_base().get_config().get_destdir_option().empty()) {
+         context.get_base().get_config().get_downloadonly_option().set(true);
+     }
++
++    if (pkg_specs.empty()) {
++        refuse_interactive_full_system_update(context);
++    }
+ }
+ 
+ void UpgradeCommand::run() {
+-- 
+2.56.0
+
