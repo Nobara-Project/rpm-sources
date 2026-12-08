@@ -1,34 +1,28 @@
 %global libliftoff_minver 0.5.0
 
-# latest git
-%define commit 5cdb5b00ca186a5c14e6411d399429c8ce6bc724
-
-%global shortcommit %(c=%{commit}; echo ${c:0:7})
+# OpenGamingCollective's fork, the gamescope Bazzite ships (Terra's
+# terra-gamescope). It succeeds the ChimeraOS/Bazzite patch set this package
+# used to carry, and is based on upstream 3.17.0.
+%global ogc_tag 3.17.0-ogc1
+%global ogc_rel %(t=%{ogc_tag}; echo ${t##*-})
 %global _default_patch_fuzz 2
-%global build_timestamp %(date +"%Y%m%d")
-
-%global rel_build 2.git.%{build_timestamp}.%{shortcommit}%{?dist}
 
 Name:           gamescope
-Version:        3.16.23.2
-Release:        %{rel_build}
+Version:        %(t=%{ogc_tag}; echo ${t%%-*})
+Release:        1.%{ogc_rel}%{?dist}
 Summary:        Micro-compositor for video games on Wayland
 
 License:        BSD
-URL:            https://github.com/ValveSoftware/gamescope
+URL:            https://github.com/OpenGamingCollective/gamescope
 
 # Create stb.pc to satisfy dependency('stb')
 Source0:        stb.pc
+# Asus ROG Flow Z13 panel profile, from the ChimeraOS/Bazzite patch set this
+# package carried before; the OGC fork does not have it.
+Source1:        asus.z13.lcd.lua
 
-# https://github.com/ChimeraOS/gamescope
-Patch1:         gamescope-ba.patch
-
-# https://github.com/ValveSoftware/gamescope/pull/1846
-Patch2:		1846.patch
-
-# Fedora 44 libinput adds LIBINPUT_SWITCH_KEYPAD_SLIDE; bundled wlroots builds
-# with -Werror=switch and must ignore unknown switch types explicitly.
-Patch3:         wlroots-libinput-switch-default.patch
+# From Fedora, by way of Terra: build with the system's stb and glm
+Patch1:         Use-system-stb-glm.patch
 
 BuildRequires:  meson >= 0.54.0
 BuildRequires:  ninja-build
@@ -37,6 +31,7 @@ BuildRequires:  gcc
 BuildRequires:  gcc-c++
 BuildRequires:  glm-devel
 BuildRequires:  google-benchmark-devel
+BuildRequires:  pkgconfig(catch2-with-main)
 BuildRequires:  lcms2-devel
 BuildRequires:  libXmu-devel
 BuildRequires:  libXcursor-devel
@@ -122,7 +117,7 @@ Summary:	libs for %{name}
 %prep
 git clone %{URL}
 cd gamescope
-git checkout %{commit}
+git checkout %{ogc_tag}
 git submodule update --init --recursive
 mkdir -p pkgconfig
 cp %{SOURCE0} pkgconfig/stb.pc
@@ -143,17 +138,16 @@ export PKG_CONFIG_PATH=pkgconfig
     -Denable_gamescope_wsi_layer=true \
     -Denable_openvr_support=true \
     -Dforce_fallback_for=vkroots,wlroots,libliftoff \
-    -Dglm_include_dir=/usr/include/glm \
     -Dinput_emulation=enabled \
     -Dpipewire=enabled \
     -Drt_cap=enabled \
-    -Dsdl2_backend=enabled \
-    -Dstb_include_dir=/usr/include/stb
+    -Dsdl2_backend=enabled
 %meson_build
 
 %install
 cd gamescope
 %meson_install --skip-subprojects
+install -m 644 %{SOURCE1} %{buildroot}%{_datadir}/gamescope/scripts/00-gamescope/displays/
 
 %files
 %license gamescope/LICENSE
