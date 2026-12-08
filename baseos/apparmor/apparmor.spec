@@ -3,10 +3,10 @@
 %bcond_with tests
 
 %global _custom_sbin /usr/sbin
-%global commit 9676b7aa934408748de2aaebad8680e69d7c3912
+%global commit f0dec5aaa1e2427849b1759a79c6b3c83d719262
 
 Name:           apparmor
-Version:        4.1.7
+Version:        4.1.8
 Release:        1%{?dist}
 Summary:        AppArmor userspace components
 
