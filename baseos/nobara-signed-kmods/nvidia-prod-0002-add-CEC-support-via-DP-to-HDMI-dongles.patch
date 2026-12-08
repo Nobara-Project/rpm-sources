@@ -1,7 +1,7 @@
-From 62a33c475b89031c8f893bd82c2e9d4c82a9a025 Mon Sep 17 00:00:00 2001
+From 048820ab2bc660fcd934a202642750a30c49d04e Mon Sep 17 00:00:00 2001
 From: Antheas Kapenekakis <git@antheas.dev>
 Date: Sun, 30 Aug 2026 21:32:17 +0200
-Subject: [PATCH] add CEC support via DP to HDMI dongles
+Subject: [PATCH 2/4] add CEC support via DP to HDMI dongles
 
 ---
  kernel-open/common/inc/nvkms-api-types.h      |   1 +
@@ -30,7 +30,7 @@ Subject: [PATCH] add CEC support via DP to HDMI dongles
  23 files changed, 487 insertions(+), 54 deletions(-)
 
 diff --git a/kernel-open/common/inc/nvkms-api-types.h b/kernel-open/common/inc/nvkms-api-types.h
-index 14b8cd7183..b85e6733f4 100644
+index 14b8cd7..b85e673 100644
 --- a/kernel-open/common/inc/nvkms-api-types.h
 +++ b/kernel-open/common/inc/nvkms-api-types.h
 @@ -191,6 +191,7 @@ enum NvKmsEventType {
@@ -42,7 +42,7 @@ index 14b8cd7183..b85e6733f4 100644
  
  enum NvKmsFlipResult {
 diff --git a/kernel-open/common/inc/nvkms-kapi.h b/kernel-open/common/inc/nvkms-kapi.h
-index 736e0353a1..68129b6a4e 100644
+index 736e035..68129b6 100644
 --- a/kernel-open/common/inc/nvkms-kapi.h
 +++ b/kernel-open/common/inc/nvkms-kapi.h
 @@ -244,6 +244,23 @@ struct NvKmsKapiStaticDisplayInfo {
@@ -92,7 +92,7 @@ index 736e0353a1..68129b6a4e 100644
  
  /** @} */
 diff --git a/kernel-open/header-presence-tests.mk b/kernel-open/header-presence-tests.mk
-index a1a0e6323a..69536033ee 100644
+index 546336d..4eb994b 100644
 --- a/kernel-open/header-presence-tests.mk
 +++ b/kernel-open/header-presence-tests.mk
 @@ -5,6 +5,7 @@ NV_HEADER_PRESENCE_TESTS = \
@@ -103,13 +103,13 @@ index a1a0e6323a..69536033ee 100644
    drm/drmP.h \
    drm/drm_aperture.h \
    drm/drm_atomic_state_helper.h \
-@@ -51,4 +52,3 @@ NV_HEADER_PRESENCE_TESTS = \
+@@ -52,4 +53,3 @@ NV_HEADER_PRESENCE_TESTS = \
    linux/iommu-dma.h \
    linux/nvgrace-egm.h \
    linux/sysfb.h
 -
 diff --git a/kernel-open/nvidia-drm/nvidia-drm-connector.c b/kernel-open/nvidia-drm/nvidia-drm-connector.c
-index c830c33383..75a541966c 100644
+index e539193..528be67 100644
 --- a/kernel-open/nvidia-drm/nvidia-drm-connector.c
 +++ b/kernel-open/nvidia-drm/nvidia-drm-connector.c
 @@ -50,6 +50,68 @@
@@ -195,7 +195,7 @@ index c830c33383..75a541966c 100644
      drm_connector_unregister(connector);
  
      drm_connector_cleanup(connector);
-@@ -298,6 +367,13 @@ static enum drm_connector_status __nv_drm_connector_detect_internal(
+@@ -300,6 +369,13 @@ static enum drm_connector_status __nv_drm_connector_detect_internal(
  
      nv_connector->nv_detected_encoder = nv_detected_encoder;
  
@@ -209,7 +209,7 @@ index c830c33383..75a541966c 100644
      if (nv_connector->type == NVKMS_CONNECTOR_TYPE_DVI_I) {
          drm_object_property_set_value(
              &connector->base,
-@@ -309,6 +385,14 @@ static enum drm_connector_status __nv_drm_connector_detect_internal(
+@@ -311,6 +387,14 @@ static enum drm_connector_status __nv_drm_connector_detect_internal(
  
  done:
  
@@ -224,7 +224,7 @@ index c830c33383..75a541966c 100644
      nv_drm_free(pDetectParams);
  
      if (status == connector_status_disconnected &&
-@@ -910,6 +994,15 @@ nv_drm_connector_new(struct drm_device *dev,
+@@ -907,6 +991,15 @@ nv_drm_connector_new(struct drm_device *dev,
      nv_connector->modeset_permission_crtc = NULL;
      nv_connector->cp = NVKMS_CONTENT_PROTECTION_OFF;
  
@@ -240,7 +240,7 @@ index c830c33383..75a541966c 100644
      strcpy(nv_connector->dpAddress, dpAddress);
  
      ret = drm_connector_init(
-@@ -1035,6 +1128,16 @@ nv_drm_connector_new(struct drm_device *dev,
+@@ -1032,6 +1125,16 @@ nv_drm_connector_new(struct drm_device *dev,
          goto failed_connector_register;
      }
  
@@ -258,7 +258,7 @@ index c830c33383..75a541966c 100644
  
  failed_connector_register:
 diff --git a/kernel-open/nvidia-drm/nvidia-drm-connector.h b/kernel-open/nvidia-drm/nvidia-drm-connector.h
-index 2ab433ece6..6409ad7fb7 100644
+index 8a0e27c..f0c8675 100644
 --- a/kernel-open/nvidia-drm/nvidia-drm-connector.h
 +++ b/kernel-open/nvidia-drm/nvidia-drm-connector.h
 @@ -33,6 +33,10 @@
@@ -272,7 +272,7 @@ index 2ab433ece6..6409ad7fb7 100644
  #include "nvtypes.h"
  #include "nvkms-api-types.h"
  
-@@ -58,6 +62,10 @@ struct nv_drm_connector {
+@@ -66,6 +70,10 @@ struct nv_drm_connector {
  
      atomic_t connection_status_dirty;
  
@@ -284,10 +284,10 @@ index 2ab433ece6..6409ad7fb7 100644
       * @modeset_permission_filep:
       *
 diff --git a/kernel-open/nvidia-drm/nvidia-drm-drv.c b/kernel-open/nvidia-drm/nvidia-drm-drv.c
-index de784e28db..09246201f0 100644
+index 486731e..2bc7cc5 100644
 --- a/kernel-open/nvidia-drm/nvidia-drm-drv.c
 +++ b/kernel-open/nvidia-drm/nvidia-drm-drv.c
-@@ -186,6 +186,12 @@ static void nv_drm_event_callback(const struct NvKmsKapiEvent *event)
+@@ -190,6 +190,12 @@ static void nv_drm_event_callback(const struct NvKmsKapiEvent *event)
                  event->u.displayCpTopologyChanged.topology);
              break;
  
@@ -300,7 +300,7 @@ index de784e28db..09246201f0 100644
          case NVKMS_EVENT_TYPE_DYNAMIC_DPY_CONNECTED:
              nv_drm_handle_dynamic_display_connected(
                  nv_dev,
-@@ -983,6 +989,7 @@ static int nv_drm_dev_load(struct drm_device *dev)
+@@ -987,6 +993,7 @@ static int nv_drm_dev_load(struct drm_device *dev)
               (1 << NVKMS_EVENT_TYPE_DYNAMIC_DPY_CONNECTED) |
               (1 << NVKMS_EVENT_TYPE_DPY_CONTENT_PROTECTION_CHANGED) |
               (1 << NVKMS_EVENT_TYPE_DPY_CP_TOPOLOGY_CHANGED) |
@@ -309,10 +309,10 @@ index de784e28db..09246201f0 100644
          NV_DRM_DEV_LOG_ERR(nv_dev, "Failed to register event mask");
      }
 diff --git a/kernel-open/nvidia-drm/nvidia-drm-encoder.c b/kernel-open/nvidia-drm/nvidia-drm-encoder.c
-index e3ff2ca4c7..f943fb69cf 100644
+index e3ff2ca..f943fb6 100644
 --- a/kernel-open/nvidia-drm/nvidia-drm-encoder.c
 +++ b/kernel-open/nvidia-drm/nvidia-drm-encoder.c
-@@ -343,6 +343,25 @@ void nv_drm_handle_display_cp_topology_change(struct nv_drm_device *nv_dev,
+@@ -343,6 +343,25 @@ out:
      mutex_unlock(&dev->mode_config.mutex);
  }
  
@@ -339,7 +339,7 @@ index e3ff2ca4c7..f943fb69cf 100644
                                               NvKmsKapiDisplay hDisplay)
  {
 diff --git a/kernel-open/nvidia-drm/nvidia-drm-encoder.h b/kernel-open/nvidia-drm/nvidia-drm-encoder.h
-index c572a11668..00b60f580e 100644
+index c572a11..00b60f5 100644
 --- a/kernel-open/nvidia-drm/nvidia-drm-encoder.h
 +++ b/kernel-open/nvidia-drm/nvidia-drm-encoder.h
 @@ -64,6 +64,9 @@ void nv_drm_handle_display_cp_topology_change(struct nv_drm_device *nv_dev,
@@ -353,7 +353,7 @@ index c572a11668..00b60f580e 100644
                                               NvKmsKapiDisplay hDisplay);
  
 diff --git a/src/common/displayport/inc/dp_configcaps.h b/src/common/displayport/inc/dp_configcaps.h
-index f3a2a5c8af..8f27dae53f 100644
+index f3a2a5c..8f27dae 100644
 --- a/src/common/displayport/inc/dp_configcaps.h
 +++ b/src/common/displayport/inc/dp_configcaps.h
 @@ -467,6 +467,7 @@ namespace DisplayPort
@@ -385,7 +385,7 @@ index f3a2a5c8af..8f27dae53f 100644
  
          virtual bool interruptDownReplyReady()
 diff --git a/src/common/displayport/inc/dp_connector.h b/src/common/displayport/inc/dp_connector.h
-index eada990e71..464545164e 100644
+index eada990..4645451 100644
 --- a/src/common/displayport/inc/dp_connector.h
 +++ b/src/common/displayport/inc/dp_connector.h
 @@ -436,6 +436,7 @@ namespace DisplayPort
@@ -397,10 +397,10 @@ index eada990e71..464545164e 100644
  
          // Query current Device topology
 diff --git a/src/common/displayport/inc/dp_connectorimpl.h b/src/common/displayport/inc/dp_connectorimpl.h
-index e2b741c106..1e341a9a3a 100644
+index 2f908d0..4f764c3 100644
 --- a/src/common/displayport/inc/dp_connectorimpl.h
 +++ b/src/common/displayport/inc/dp_connectorimpl.h
-@@ -783,6 +783,7 @@ namespace DisplayPort
+@@ -788,6 +788,7 @@ namespace DisplayPort
          bool handleCPIRQ();
          void handleSSC();
          void handleMCCSIRQ();
@@ -409,10 +409,10 @@ index e2b741c106..1e341a9a3a 100644
          void handleHdmiLinkStatusChanged();
          void sortActiveGroups(bool ascending);
 diff --git a/src/common/displayport/src/dp_configcaps.cpp b/src/common/displayport/src/dp_configcaps.cpp
-index e189a59da7..5185e175e9 100644
+index 74e6b86..cde9fd7 100644
 --- a/src/common/displayport/src/dp_configcaps.cpp
 +++ b/src/common/displayport/src/dp_configcaps.cpp
-@@ -1698,6 +1698,9 @@ void DPCDHALImpl::parseAndReadInterruptsESI()
+@@ -1725,6 +1725,9 @@ void DPCDHALImpl::parseAndReadInterruptsESI()
      interrupts.downRepMsgRdy               = FLD_TEST_DRF(_DPCD, _DEVICE_SERVICE_IRQ_VECTOR_ESI0, _DOWN_REP_MSG_RDY, _YES, buffer[3]);
      interrupts.upReqMsgRdy                 = FLD_TEST_DRF(_DPCD, _DEVICE_SERVICE_IRQ_VECTOR_ESI0, _UP_REQ_MSG_RDY, _YES, buffer[3]);
  
@@ -422,7 +422,7 @@ index e189a59da7..5185e175e9 100644
      interrupts.prErrorStatus               = FLD_TEST_DRF(_DPCD, _DEVICE_SERVICE_IRQ_VECTOR_ESI1,
                                                            _PANEL_REPLAY_ERROR_STATUS, _YES, buffer[4]);
  
-@@ -2061,6 +2064,7 @@ void DPCDHALImpl::parseAndReadInterruptsLegacy()
+@@ -2088,6 +2091,7 @@ void DPCDHALImpl::parseAndReadInterruptsLegacy()
      automatedTestRequest                   = FLD_TEST_DRF(_DPCD, _DEVICE_SERVICE_IRQ_VECTOR, _AUTO_TEST, _YES, buffer[1]);
      interrupts.cpIRQ                       = FLD_TEST_DRF(_DPCD, _DEVICE_SERVICE_IRQ_VECTOR, _CP, _YES, buffer[1]);
      interrupts.mccsIRQ                     = FLD_TEST_DRF(_DPCD, _DEVICE_SERVICE_IRQ_VECTOR, _MCCS_IRQ, _YES, buffer[1]);
@@ -430,16 +430,16 @@ index e189a59da7..5185e175e9 100644
      interrupts.downRepMsgRdy               = FLD_TEST_DRF(_DPCD, _DEVICE_SERVICE_IRQ_VECTOR, _DOWN_REP_MSG_RDY, _YES, buffer[1]);
      interrupts.upReqMsgRdy                 = FLD_TEST_DRF(_DPCD, _DEVICE_SERVICE_IRQ_VECTOR, _UP_REQ_MSG_RDY, _YES, buffer[1]);
  
-@@ -3353,4 +3357,3 @@ DPCDHAL * DisplayPort::MakeDPCDHAL(AuxBus *  bus, Timer * timer, MainLink * main
+@@ -3380,4 +3384,3 @@ DPCDHAL * DisplayPort::MakeDPCDHAL(AuxBus *  bus, Timer * timer, MainLink * main
          return new DPCDHALImpl(bus, timer);
      }
  }
 -
 diff --git a/src/common/displayport/src/dp_connectorimpl.cpp b/src/common/displayport/src/dp_connectorimpl.cpp
-index 62eb0f7428..1214bc94ca 100644
+index 988c9c3..bc452f8 100644
 --- a/src/common/displayport/src/dp_connectorimpl.cpp
 +++ b/src/common/displayport/src/dp_connectorimpl.cpp
-@@ -6257,6 +6257,18 @@ void ConnectorImpl::handleMCCSIRQ()
+@@ -6298,6 +6298,18 @@ void ConnectorImpl::handleMCCSIRQ()
      }
  }
  
@@ -458,7 +458,7 @@ index 62eb0f7428..1214bc94ca 100644
  void ConnectorImpl::handlePanelReplayError()
  {
      hal->readPanelReplayError();
-@@ -9070,6 +9082,12 @@ void ConnectorImpl::notifyShortPulse()
+@@ -9111,6 +9123,12 @@ void ConnectorImpl::notifyShortPulse()
      }
      hal->notifyIRQ();
  
@@ -471,13 +471,13 @@ index 62eb0f7428..1214bc94ca 100644
      // Handle CP_IRQ
      if (hal->interruptContentProtection())
      {
-@@ -10417,4 +10435,3 @@ void ConnectorImpl::ensureMstNodesPoweredUp(Group * target)
+@@ -10476,4 +10494,3 @@ void ConnectorImpl::ensureMstNodesPoweredUp(Group * target)
          pendingPowerUpPhyMessage->post();
      }
  }
 -
 diff --git a/src/common/inc/displayport/dpcd.h b/src/common/inc/displayport/dpcd.h
-index 41f2a35ec9..cd8a4afe2e 100644
+index 41f2a35..cd8a4af 100644
 --- a/src/common/inc/displayport/dpcd.h
 +++ b/src/common/inc/displayport/dpcd.h
 @@ -1302,6 +1302,9 @@ number of Downstream ports will be limited to 32.
@@ -491,7 +491,7 @@ index 41f2a35ec9..cd8a4afe2e 100644
  #define NV_DPCD_DEVICE_SERVICE_IRQ_VECTOR_ESI1_PANEL_REPLAY_ERROR_STATUS_NO         (0x00000000) /* R-XUV */
  #define NV_DPCD_DEVICE_SERVICE_IRQ_VECTOR_ESI1_PANEL_REPLAY_ERROR_STATUS_YES        (0x00000001) /* R-XUV */
 diff --git a/src/nvidia-modeset/include/nvkms-rm.h b/src/nvidia-modeset/include/nvkms-rm.h
-index 0385bf3f53..4f3283e23c 100644
+index 0385bf3..4f3283e 100644
 --- a/src/nvidia-modeset/include/nvkms-rm.h
 +++ b/src/nvidia-modeset/include/nvkms-rm.h
 @@ -45,6 +45,20 @@ enum NvKmsContentProtection nvGetContentProtectionState(const NVDpyEvoRec *pDpyE
@@ -516,7 +516,7 @@ index 0385bf3f53..4f3283e23c 100644
                              NVOS10_EVENT_KERNEL_CALLBACK_EX *cb,
                              struct nvkms_ref_ptr *ref_ptr,
 diff --git a/src/nvidia-modeset/interface/nvkms-api-types.h b/src/nvidia-modeset/interface/nvkms-api-types.h
-index 14b8cd7183..b85e6733f4 100644
+index 14b8cd7..b85e673 100644
 --- a/src/nvidia-modeset/interface/nvkms-api-types.h
 +++ b/src/nvidia-modeset/interface/nvkms-api-types.h
 @@ -191,6 +191,7 @@ enum NvKmsEventType {
@@ -528,7 +528,7 @@ index 14b8cd7183..b85e6733f4 100644
  
  enum NvKmsFlipResult {
 diff --git a/src/nvidia-modeset/interface/nvkms-api.h b/src/nvidia-modeset/interface/nvkms-api.h
-index b3b2767b88..c8a627146c 100644
+index b3b2767..c8a6271 100644
 --- a/src/nvidia-modeset/interface/nvkms-api.h
 +++ b/src/nvidia-modeset/interface/nvkms-api.h
 @@ -270,6 +270,7 @@ enum NvKmsIoctlCommand {
@@ -601,7 +601,7 @@ index b3b2767b88..c8a627146c 100644
  };
  
 diff --git a/src/nvidia-modeset/kapi/interface/nvkms-kapi.h b/src/nvidia-modeset/kapi/interface/nvkms-kapi.h
-index 736e0353a1..68129b6a4e 100644
+index 736e035..68129b6 100644
 --- a/src/nvidia-modeset/kapi/interface/nvkms-kapi.h
 +++ b/src/nvidia-modeset/kapi/interface/nvkms-kapi.h
 @@ -244,6 +244,23 @@ struct NvKmsKapiStaticDisplayInfo {
@@ -651,7 +651,7 @@ index 736e0353a1..68129b6a4e 100644
  
  /** @} */
 diff --git a/src/nvidia-modeset/kapi/src/nvkms-kapi.c b/src/nvidia-modeset/kapi/src/nvkms-kapi.c
-index 2d6550ceee..59e3df3f11 100644
+index 242b3e6..aa798e1 100644
 --- a/src/nvidia-modeset/kapi/src/nvkms-kapi.c
 +++ b/src/nvidia-modeset/kapi/src/nvkms-kapi.c
 @@ -71,6 +71,7 @@ ct_assert(NVKMS_KAPI_LAYER_MAX == NVKMS_MAX_LAYERS_PER_HEAD);
@@ -662,7 +662,7 @@ index 2d6550ceee..59e3df3f11 100644
       (1 << NVKMS_EVENT_TYPE_FLIP_OCCURRED))
  
  static NvU32 EnumerateGpus(void (*gpuCallback)(const struct NvKmsKapiGpuInfo *info))
-@@ -1559,6 +1560,55 @@ static NvBool GetDynamicDisplayInfo(
+@@ -1559,6 +1560,55 @@ done:
      return status;
  }
  
@@ -718,7 +718,7 @@ index 2d6550ceee..59e3df3f11 100644
  static void FreeMemory
  (
      struct NvKmsKapiDevice *device, struct NvKmsKapiMemory *memory
-@@ -3930,6 +3980,11 @@ void nvKmsKapiHandleEventQueueChange
+@@ -3947,6 +3997,11 @@ void nvKmsKapiHandleEventQueueChange
                  kapiEvent.u.displayCpTopologyChanged.topology =
                      kmsEventParams.reply.event.u.dpyCpTopologyChanged.topology;
                  break;
@@ -730,7 +730,7 @@ index 2d6550ceee..59e3df3f11 100644
              case NVKMS_EVENT_TYPE_DYNAMIC_DPY_CONNECTED:
                  kapiEvent.u.dynamicDisplayConnected.display =
                      nvDpyIdToNvU32(kmsEventParams.
-@@ -4196,6 +4251,7 @@ NvBool nvKmsKapiGetFunctionsTableInternal
+@@ -4213,6 +4268,7 @@ NvBool nvKmsKapiGetFunctionsTableInternal
  
      funcsTable->getStaticDisplayInfo   = GetStaticDisplayInfo;
      funcsTable->getDynamicDisplayInfo  = GetDynamicDisplayInfo;
@@ -739,7 +739,7 @@ index 2d6550ceee..59e3df3f11 100644
      funcsTable->allocateMemory       = AllocateMemory;
      funcsTable->importMemory         = ImportMemory;
 diff --git a/src/nvidia-modeset/src/dp/nvdp-connector-event-sink.cpp b/src/nvidia-modeset/src/dp/nvdp-connector-event-sink.cpp
-index 21f5252f6e..fe59da0e66 100644
+index 21f5252..fe59da0 100644
 --- a/src/nvidia-modeset/src/dp/nvdp-connector-event-sink.cpp
 +++ b/src/nvidia-modeset/src/dp/nvdp-connector-event-sink.cpp
 @@ -557,6 +557,15 @@ void ConnectorEventSink::notifyMCCSEvent(DisplayPort::Device *dev)
@@ -759,10 +759,10 @@ index 21f5252f6e..fe59da0e66 100644
  
  // The functions below are exported to the rest of nvkms.  Declare them outside
 diff --git a/src/nvidia-modeset/src/dp/nvdp-connector-event-sink.hpp b/src/nvidia-modeset/src/dp/nvdp-connector-event-sink.hpp
-index d05bf74841..0c43a439ab 100644
+index d05bf74..0c43a43 100644
 --- a/src/nvidia-modeset/src/dp/nvdp-connector-event-sink.hpp
 +++ b/src/nvidia-modeset/src/dp/nvdp-connector-event-sink.hpp
-@@ -53,6 +53,7 @@ class ConnectorEventSink : public DisplayPort::Object,
+@@ -53,6 +53,7 @@ public:
      virtual void notifyHDCPCapDone(DisplayPort::Device *dev, bool hdcpCap);
      virtual void notifyHDCPEnabled(DisplayPort::Device *dev, bool hdcpEnabled);
      virtual void notifyMCCSEvent(DisplayPort::Device *dev);
@@ -771,7 +771,7 @@ index d05bf74841..0c43a439ab 100644
  
  const char *nvDPGetDeviceGUIDStr(DisplayPort::Device *device);
 diff --git a/src/nvidia-modeset/src/nvkms-rm.c b/src/nvidia-modeset/src/nvkms-rm.c
-index 9c67bffa42..fe82c920f2 100644
+index 9c67bff..fe82c92 100644
 --- a/src/nvidia-modeset/src/nvkms-rm.c
 +++ b/src/nvidia-modeset/src/nvkms-rm.c
 @@ -1462,81 +1462,113 @@ static void ProbeVRRCaps(NVDispEvoPtr pDispEvo)
@@ -940,7 +940,7 @@ index 9c67bffa42..fe82c920f2 100644
  
  enum NvKmsContentProtection nvGetContentProtectionState(const NVDpyEvoRec *pDpyEvo)
 diff --git a/src/nvidia-modeset/src/nvkms.c b/src/nvidia-modeset/src/nvkms.c
-index b40637ccf4..b6d56f52e9 100644
+index b40637c..b6d56f5 100644
 --- a/src/nvidia-modeset/src/nvkms.c
 +++ b/src/nvidia-modeset/src/nvkms.c
 @@ -1816,6 +1816,56 @@ static NvBool QueryDpyDynamicData(struct NvKmsPerOpen *pOpen,

@@ -1,7 +1,8 @@
-From 77957d11eaa9bf4ba1c3c9a7137a9099e652fcb1 Mon Sep 17 00:00:00 2001
+From 5a4b36a1ec864733e794190879bf763274c2a98d Mon Sep 17 00:00:00 2001
 From: Simone Caronni <negativo17@gmail.com>
 Date: Fri, 25 Sep 2026 16:17:59 +0200
-Subject: [PATCH] fix(dsc): use VESA DSC 1.1 RC parameters for Bigscreen Beyond
+Subject: [PATCH 4/4] fix(dsc): use VESA DSC 1.1 RC parameters for Bigscreen
+ Beyond
 
 The Bigscreen Beyond VR headset (DSC 1.1, 8bpc, 8.0 bpp, RGB 4:4:4,
 3840x1920@90Hz) shows block-aligned "rainbow static" artifacts on
@@ -46,7 +47,7 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
  6 files changed, 39 insertions(+), 2 deletions(-)
 
 diff --git a/src/common/displayport/inc/dp_deviceimpl.h b/src/common/displayport/inc/dp_deviceimpl.h
-index da7e16a809..cd073be742 100644
+index 2d7713a..4560a4e 100644
 --- a/src/common/displayport/inc/dp_deviceimpl.h
 +++ b/src/common/displayport/inc/dp_deviceimpl.h
 @@ -427,6 +427,7 @@ namespace DisplayPort
@@ -58,10 +59,10 @@ index da7e16a809..cd073be742 100644
          virtual void queryGUID2();
  
 diff --git a/src/common/displayport/inc/dp_edid.h b/src/common/displayport/inc/dp_edid.h
-index 08926a045c..b24b90145e 100644
+index d241f91..7e55918 100644
 --- a/src/common/displayport/inc/dp_edid.h
 +++ b/src/common/displayport/inc/dp_edid.h
-@@ -174,6 +174,7 @@ namespace DisplayPort
+@@ -175,6 +175,7 @@ namespace DisplayPort
              bool bDP2XPreferNonDSCForLowPClk;
              bool bSkipCableIdCheck;
              bool bAllocateManualTimeslots;
@@ -70,10 +71,10 @@ index 08926a045c..b24b90145e 100644
  
          _WARFlags WARFlags;
 diff --git a/src/common/displayport/src/dp_connectorimpl.cpp b/src/common/displayport/src/dp_connectorimpl.cpp
-index 1214bc94ca..2d18ec8481 100644
+index bc452f8..eed3736 100644
 --- a/src/common/displayport/src/dp_connectorimpl.cpp
 +++ b/src/common/displayport/src/dp_connectorimpl.cpp
-@@ -2129,6 +2129,7 @@ bool ConnectorImpl::compoundQueryAttachMSTDsc(Group * target,
+@@ -2182,6 +2182,7 @@ bool ConnectorImpl::compoundQueryAttachMSTDsc(Group * target,
      warData.dpData.hBlank = modesetParams.modesetInfo.rasterWidth - modesetParams.modesetInfo.surfaceWidth;
      warData.connectorType = DSC_DP;
      warData.dpData.bDisableDscMaxBppLimit = bDisableDscMaxBppLimit;
@@ -81,7 +82,7 @@ index 1214bc94ca..2d18ec8481 100644
  
      //
      // Dplib needs to pass sliceCountMask to clients
-@@ -2525,6 +2526,7 @@ bool ConnectorImpl::compoundQueryAttachSSTDsc
+@@ -2623,6 +2624,7 @@ bool ConnectorImpl::compoundQueryAttachSSTDsc
      warData.dpData.dpMode = DSC_DP_SST;
      warData.connectorType = DSC_DP;
      warData.dpData.bDisableDscMaxBppLimit = bDisableDscMaxBppLimit;
@@ -90,7 +91,7 @@ index 1214bc94ca..2d18ec8481 100644
      if (main->isEDP())
      {
 diff --git a/src/common/displayport/src/dp_wardatabase.cpp b/src/common/displayport/src/dp_wardatabase.cpp
-index 91703ee352..fb79022177 100644
+index cac3479..fe25690 100644
 --- a/src/common/displayport/src/dp_wardatabase.cpp
 +++ b/src/common/displayport/src/dp_wardatabase.cpp
 @@ -577,6 +577,13 @@ void Edid::applyEdidWorkArounds(NvU32 warFlag, const DpMonitorDenylistData *pDen
@@ -108,7 +109,7 @@ index 91703ee352..fb79022177 100644
              break;
  
 diff --git a/src/common/modeset/timing/nvt_dsc_pps.c b/src/common/modeset/timing/nvt_dsc_pps.c
-index 25f9c27e8b..e21400d3af 100644
+index 25f9c27..e21400d 100644
 --- a/src/common/modeset/timing/nvt_dsc_pps.c
 +++ b/src/common/modeset/timing/nvt_dsc_pps.c
 @@ -103,6 +103,7 @@ typedef struct
@@ -181,7 +182,7 @@ index 25f9c27e8b..e21400d3af 100644
  
      if (in->native_422)
 diff --git a/src/common/modeset/timing/nvt_dsc_pps.h b/src/common/modeset/timing/nvt_dsc_pps.h
-index 1210b2f648..7a8c7a368c 100644
+index 1210b2f..7a8c7a3 100644
 --- a/src/common/modeset/timing/nvt_dsc_pps.h
 +++ b/src/common/modeset/timing/nvt_dsc_pps.h
 @@ -259,11 +259,12 @@ typedef struct

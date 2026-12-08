@@ -27,8 +27,8 @@
 # Build flags come from the kernel, not rpm (rpm's LDFLAGS break the NVIDIA link)
 %undefine _auto_set_build_flags
 
-%global kernels_mainline 7.3.8-200.eac.nobara%{?dist}.%{_target_cpu}
-%global kernels_lts      6.18.66-200.lts.eac.nobara%{?dist}.%{_target_cpu}
+%global kernels_mainline 7.3.8-201.eac.nobara%{?dist}.%{_target_cpu}
+%global kernels_lts      6.18.66-201.lts.eac.nobara%{?dist}.%{_target_cpu}
 %if "%{?copr_projectname}" == "linux-nobara-lts"
 %{!?kernels:%global kernels %{kernels_lts}}
 %else
@@ -37,7 +37,7 @@
 
 # Module versions, kept in step with their DKMS/akmod packages. v4l2loopback
 # is not here: the Nobara kernels build it in-tree, signed with the kernel.
-%global nvidia_prod_version   620.70.06
+%global nvidia_prod_version   620.85.02
 %global nvidia_nf_version     615.78.08
 %global nvidia_epoch          3
 %global xone_version          0.5.8.4
@@ -68,13 +68,16 @@
 # baseos/dkms-linuwu-sense
 %global linuwu_commit         4483b6c38b9bb963ac9ada9ca476578e0c63cc08
 %global linuwu_version        1.0^20261019git.4483b6c
+# baseos/dkms-system76-io
+%global s76io_commit          fc71f154ab8d9810f960ba171479c68c44737649
+%global s76io_version         1.0.4^20241120git.fc71f15
 
 # The modules built for a kernel (zfs: LTS kernels only), for %%build and
 # %%install. As the subpackages: nct6687d, msi-ec, linuwu-sense and zfs on
 # x86_64 only
 %global modules_for %{expand:
 modules_for() {
-    echo nvidia-prod nvidia-nf xone xpad-noone openrazer hid-tmff2 hid-fanatecff new-lg4ff evdi r8125
+    echo nvidia-prod nvidia-nf xone xpad-noone openrazer hid-tmff2 hid-fanatecff new-lg4ff evdi r8125 system76-io
     if [ "%{_target_cpu}" = x86_64 ]; then
         echo nct6687d msi-ec linuwu-sense
         case "$1" in *.lts.*) echo zfs ;; esac
@@ -84,7 +87,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        20%{?dist}
+Release:        21%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -107,13 +110,13 @@ Source14:       https://github.com/Fred78290/nct6687d/archive/%{nct6687d_commit}
 Source15:       https://github.com/openzfs/zfs/releases/download/zfs-%{zfs_version}/zfs-%{zfs_version}.tar.gz
 Source16:       https://github.com/BeardOverflow/msi-ec/archive/%{msi_ec_commit}.tar.gz#/msi-ec-%{msi_ec_commit}.tar.gz
 Source17:       https://github.com/0x7375646F/Linuwu-Sense/archive/%{linuwu_commit}.tar.gz#/linuwu-sense-%{linuwu_commit}.tar.gz
+Source18:       https://github.com/pop-os/system76-io-dkms/archive/%{s76io_commit}.tar.gz#/system76-io-dkms-%{s76io_commit}.tar.gz
 
 # Same patches as nvidia/prod/<version>/kmod
 Patch100:       nvidia-prod-0001-nvidia-control-tunneled-PCIe-speed-during-active-epochs.patch
 Patch101:       nvidia-prod-0002-add-CEC-support-via-DP-to-HDMI-dongles.patch
 Patch102:       nvidia-prod-0003-fix-dp-add-Bigscreen-Beyond-VR-headset-to-WAR-databa.patch
 Patch103:       nvidia-prod-0004-fix-dsc-use-VESA-DSC-1.1-RC-parameters-for-Bigscreen.patch
-Patch104:       nvidia-prod-0005-nvidia-Open-the-PCI-sysfs-config-file-through-init-s.patch
 
 # Same patches as nvidia/new-feature/<version>/kmod
 Patch200:       nvidia-nf-0001-nvidia-control-tunneled-PCIe-speed-during-active-epochs.patch
@@ -137,6 +140,10 @@ Patch700:       msi-ec-remove-debug.patch
 # kernel_write, and a double close), which crashed the kernel when /etc
 # couldn't be written (same patch as baseos/dkms-linuwu-sense)
 Patch800:       linuwu-sense-state-file-errors.patch
+# Unregister system76-io's suspend notifier before taking the device lock in
+# disconnect, which deadlocked when the board was unplugged while the system
+# started to suspend (same patch as baseos/dkms-system76-io)
+Patch900:       system76-io-pm-notifier-deadlock.patch
 
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
@@ -211,6 +218,10 @@ local modules = {
   { name = "linuwu-sense", dir = "linuwu-sense", version = rpm.expand("%{linuwu_version}"),
     summary = "Linuwu-Sense (Acer Predator and Nitro laptops) kernel module", x86_only = true,
     extra = "Requires:       dkms-linuwu-sense\n" },
+  -- Thelio desktops, including the aarch64 Thelio Astra
+  { name = "system76-io", dir = "system76-io", version = rpm.expand("%{s76io_version}"),
+    summary = "system76-io (System76 Thelio Io board fan control) kernel modules",
+    extra = "Requires:       dkms-system76-io\n" },
   { name = "zfs", dir = "zfs", version = rpm.expand("%{zfs_version}"), lts_only = true, x86_only = true,
     summary = "OpenZFS (zfs and spl) kernel modules",
     extra = "Requires:       zfs-dkms\n" },
@@ -248,7 +259,7 @@ end
 
 %prep
 %setup -q -c -T
-mkdir nvidia-prod nvidia-nf xone xpad-noone openrazer hid-tmff2 hid-fanatecff new-lg4ff evdi r8125 nct6687d msi-ec linuwu-sense zfs
+mkdir nvidia-prod nvidia-nf xone xpad-noone openrazer hid-tmff2 hid-fanatecff new-lg4ff evdi r8125 nct6687d msi-ec linuwu-sense system76-io zfs
 tar -xf %{SOURCE0} -C nvidia-prod --strip-components=1
 tar -xf %{SOURCE1} -C nvidia-nf --strip-components=1
 tar -xf %{SOURCE2} -C xone --strip-components=1
@@ -267,11 +278,13 @@ tar -xf %{SOURCE14} -C nct6687d --strip-components=1
 tar -xf %{SOURCE15} -C zfs --strip-components=1
 tar -xf %{SOURCE16} -C msi-ec --strip-components=1
 tar -xf %{SOURCE17} -C linuwu-sense --strip-components=1
+tar -xf %{SOURCE18} -C system76-io --strip-components=1
 # Upstream's Makefile installs and signs; build the module alone
 echo 'obj-m := linuwu_sense.o' > linuwu-sense/src/Kbuild
+echo 'obj-m := system76-io.o system76-thelio-io.o' > system76-io/Kbuild
 # The same options as rpm's %%patch, so the patches apply as in their own specs
 apply() { %{__patch} -p1 -s --fuzz=2 --no-backup-if-mismatch -f -d "$1" -i "$2"; }
-for p in %{P:100} %{P:101} %{P:102} %{P:103} %{P:104}; do apply nvidia-prod $p; done
+for p in %{P:100} %{P:101} %{P:102} %{P:103}; do apply nvidia-prod $p; done
 for p in %{P:200} %{P:201}; do apply nvidia-nf $p; done
 apply xone %{P:300}
 apply xpad-noone %{P:400}
@@ -281,6 +294,7 @@ apply openrazer %{P:501}
 apply r8125 %{P:600}
 apply msi-ec %{P:700}
 apply linuwu-sense %{P:800}
+apply system76-io %{P:900}
 
 %build
 %{modules_for}
@@ -323,7 +337,7 @@ for kver in %{kernels}; do
         install -d $d/$m
         case $m in
             nvidia-prod|nvidia-nf) install -m 0644 $b/$m/kernel-open/*.ko $d/$m/ ;;
-            xone|xpad-noone) install -m 0644 $b/$m/*.ko $d/$m/ ;;
+            xone|xpad-noone|system76-io) install -m 0644 $b/$m/*.ko $d/$m/ ;;
             openrazer) install -m 0644 $b/openrazer/driver/*.ko $d/openrazer/ ;;
             hid-tmff2) install -m 0644 $b/hid-tmff2/hid-tmff-new.ko $b/hid-tmff2/deps/hid-tminit/*.ko $d/hid-tmff2/ ;;
             hid-fanatecff) install -m 0644 $b/hid-fanatecff/hid-fanatec.ko $d/hid-fanatecff/ ;;
@@ -342,6 +356,15 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Mon Dec 07 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 1-21
+- Build for kernel-eac 7.3.8-201 and 6.18.66-201
+- Add system76-io %{s76io_version} (System76 Thelio Io board fan control:
+  system76-io and system76-thelio-io), as baseos/dkms-system76-io, with its
+  disconnect deadlock against the suspend notifier fixed
+- NVIDIA production branch 620.85.02, with nvidia/prod/620.85.02/kmod's
+  refreshed patches. The Linux 7.3 PCI sysfs config patch is dropped:
+  upstream removed nv_get_pci_sysfs_config()
+
 * Tue Dec 01 2026 LionHeartP <LionHeartP@proton.me> - 1-19
 - Build for kernel-eac 7.3.7-200
 

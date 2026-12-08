@@ -1,7 +1,7 @@
-From f84dd30f52ee525e78686e6853ba0c2894057b5c Mon Sep 17 00:00:00 2001
+From 7738378f51d1083d80544532e7078df1880c1f06 Mon Sep 17 00:00:00 2001
 From: Antheas Kapenekakis <git@antheas.dev>
 Date: Fri, 28 Aug 2026 17:11:57 +0200
-Subject: [PATCH] nvidia: control tunneled PCIe speed during active epochs
+Subject: [PATCH 1/4] nvidia: control tunneled PCIe speed during active epochs
 
 ---
  kernel-open/common/inc/nv-linux.h |   5 ++
@@ -12,7 +12,7 @@ Subject: [PATCH] nvidia: control tunneled PCIe speed during active epochs
  5 files changed, 130 insertions(+), 1 deletion(-)
 
 diff --git a/kernel-open/common/inc/nv-linux.h b/kernel-open/common/inc/nv-linux.h
-index 96905a57ee..da54626d82 100644
+index 27669f8..a164ab2 100644
 --- a/kernel-open/common/inc/nv-linux.h
 +++ b/kernel-open/common/inc/nv-linux.h
 @@ -1255,6 +1255,11 @@ typedef struct nv_linux_state_s {
@@ -28,7 +28,7 @@ index 96905a57ee..da54626d82 100644
      struct nv_timer rc_timer;
  
 diff --git a/kernel-open/common/inc/nv-pci.h b/kernel-open/common/inc/nv-pci.h
-index 8a15d47db9..4e4dc8b30a 100644
+index 8a15d47..4e4dc8b 100644
 --- a/kernel-open/common/inc/nv-pci.h
 +++ b/kernel-open/common/inc/nv-pci.h
 @@ -50,6 +50,8 @@ NvBool nv_pci_has_common_pci_switch(nv_state_t *nv, struct pci_dev *);
@@ -41,10 +41,10 @@ index 8a15d47db9..4e4dc8b30a 100644
  #define NV_PCI_EXT_CAP_START_OFFSET         0x100
  #define NV_PCI_EXT_CAP_END_OFFSET           0x1000
 diff --git a/kernel-open/nvidia/nv-pci.c b/kernel-open/nvidia/nv-pci.c
-index 5aee2347b1..a5914422f7 100644
+index ccc2bcf..14593ad 100644
 --- a/kernel-open/nvidia/nv-pci.c
 +++ b/kernel-open/nvidia/nv-pci.c
-@@ -62,6 +62,101 @@
+@@ -57,6 +57,101 @@
  
  extern int NVreg_ExcludeAllGpus;
  
@@ -146,7 +146,7 @@ index 5aee2347b1..a5914422f7 100644
  static void
  nv_check_and_exclude_gpu(
      nvidia_stack_t *sp,
-@@ -1250,6 +1345,10 @@ nv_pci_probe_body
+@@ -1157,6 +1252,10 @@ nv_pci_probe_body
          goto err_not_supported;
      }
  
@@ -157,7 +157,7 @@ index 5aee2347b1..a5914422f7 100644
      nv  = NV_STATE_PTR(nvl);
      atomic_set(&nvl->tdisp_aer_reported, 0);
      os_mem_copy(nv->cached_gpu_info.vbios_version, "??.??.??.??.??", 15);
-@@ -1595,6 +1694,10 @@ nv_pci_probe_body
+@@ -1502,6 +1601,10 @@ nv_pci_probe_body
  
      nvidia_modeset_probe(nvl);
  
@@ -168,7 +168,7 @@ index 5aee2347b1..a5914422f7 100644
      /*
       * Dynamic power management should be enabled as the last step.
       * Kernel runtime power management framework can put the device
-@@ -1753,6 +1856,8 @@ static void nv_pci_remove_helper(struct pci_dev *pci_dev, bool block_if_gpu_in_u
+@@ -1661,6 +1764,8 @@ static void nv_pci_remove_helper(struct pci_dev *pci_dev, bool block_if_gpu_in_u
          return;
      }
  
@@ -178,7 +178,7 @@ index 5aee2347b1..a5914422f7 100644
  
  #if NV_IS_EXPORT_SYMBOL_GPL_iommu_dev_disable_feature
 diff --git a/kernel-open/nvidia/nv.c b/kernel-open/nvidia/nv.c
-index 03bc901c07..a80cae7edf 100644
+index 4a65676..0a7fa98 100644
 --- a/kernel-open/nvidia/nv.c
 +++ b/kernel-open/nvidia/nv.c
 @@ -36,6 +36,7 @@
@@ -189,7 +189,7 @@ index 03bc901c07..a80cae7edf 100644
  #include "nv-chardev-numbers.h"
  
  #if defined(NV_UVM_ENABLE)
-@@ -1881,6 +1882,10 @@ static int nv_open_device(nv_state_t *nv, nvidia_stack_t *sp)
+@@ -1880,6 +1881,10 @@ static int nv_open_device(nv_state_t *nv, nvidia_stack_t *sp)
  
      nv_assert_not_in_gpu_exclusion_list(sp, nv);
  
@@ -200,7 +200,7 @@ index 03bc901c07..a80cae7edf 100644
      atomic64_inc(&nvl->usage_count);
  
      return 0;
-@@ -5353,6 +5358,8 @@ int nv_pmops_runtime_suspend(
+@@ -5352,6 +5357,8 @@ int nv_pmops_runtime_suspend(
      nv_pci_tegra_boost_clocks(dev);
  #endif
  
@@ -209,7 +209,7 @@ index 03bc901c07..a80cae7edf 100644
      err = nvidia_transition_dynamic_power(dev, NV_TRUE);
      if (err)
      {
-@@ -5370,6 +5377,7 @@ int nv_pmops_runtime_suspend(
+@@ -5369,6 +5376,7 @@ int nv_pmops_runtime_suspend(
      return err;
  
  nv_pmops_runtime_suspend_exit:
@@ -217,7 +217,7 @@ index 03bc901c07..a80cae7edf 100644
  #if defined(CONFIG_PM_DEVFREQ)
      if (resume_devfreq_on_error && (resume_devfreq_cb != NULL))
      {
-@@ -5384,9 +5392,9 @@ int nv_pmops_runtime_resume(
+@@ -5383,9 +5391,9 @@ int nv_pmops_runtime_resume(
  )
  {
      int err = 0;
@@ -228,7 +228,7 @@ index 03bc901c07..a80cae7edf 100644
      int (*resume_devfreq_cb)(struct device *dev);
  
      nv_pci_tegra_boost_clocks(dev);
-@@ -5398,6 +5406,13 @@ int nv_pmops_runtime_resume(
+@@ -5397,6 +5405,13 @@ int nv_pmops_runtime_resume(
          return err;
      }
  
@@ -242,7 +242,7 @@ index 03bc901c07..a80cae7edf 100644
  #if defined(CONFIG_PM_DEVFREQ)
      resume_devfreq_cb = READ_ONCE(nvl->resume_devfreq_cb);
      if (resume_devfreq_cb != NULL)
-@@ -5414,6 +5429,7 @@ int nv_pmops_runtime_resume(
+@@ -5413,6 +5428,7 @@ int nv_pmops_runtime_resume(
  
  #if defined(CONFIG_PM_DEVFREQ)
  nv_pmops_runtime_resume_exit:
@@ -251,7 +251,7 @@ index 03bc901c07..a80cae7edf 100644
      return err;
  #endif
 diff --git a/kernel-open/nvidia/nvidia.Kbuild b/kernel-open/nvidia/nvidia.Kbuild
-index e1e33a5534..4a7aff266a 100644
+index e1e33a5..4a7aff2 100644
 --- a/kernel-open/nvidia/nvidia.Kbuild
 +++ b/kernel-open/nvidia/nvidia.Kbuild
 @@ -224,6 +224,7 @@ NV_CONFTEST_SYMBOL_COMPILE_TESTS += follow_pte_arg_vma
