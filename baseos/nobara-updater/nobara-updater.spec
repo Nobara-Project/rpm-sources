@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       9%{?dist}
+Release:       11%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -109,6 +109,13 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Tue Dec 08 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-10
+- Startup confirmation checks the login manager again on graphical boots
+  (nobara-core-packages#176). graphical.target is still inactive while
+  confirmation runs, because it waits for multi-user.target, so a queued
+  start job for it now also counts as a graphical boot. Headless boots are
+  still not failed for a login manager systemd never starts.
+
 * Fri Dec 04 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-8
 - Remove the Codec Wizard, nobara-sync install-codecs and the DNF codec guard.
   Media codecs are now part of Nobara's default packages: the full-codec
