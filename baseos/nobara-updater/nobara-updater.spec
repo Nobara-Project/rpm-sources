@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       13%{?dist}
+Release:       14%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -109,6 +109,22 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Wed Dec 09 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-14
+- Kernel retention honors an installonly_limit set in DNF's configuration for
+  standard kernels, and runs once per confirmed update instead of on every
+  boot, so a kernel installed by hand survives until the next update
+  (nobara-core-packages#166).
+- Updates certain to install on restart check /boot space, swapfiles and the
+  rollback policy before downloading. A failed preparation keeps its RPMs for
+  the next attempt, which verifies them against repository checksums
+  (nobara-core-packages#168).
+- Run LVM in the C locale: a decimal comma in data_percent made healthy
+  rollback snapshots look invalid (nobara-core-packages#169).
+- Read LVM segment types separately, so LVs extended after installation are
+  no longer reported once per segment and rejected (nobara-core-packages#170).
+- When policy requires rollback and it is unavailable, say which setting
+  requires it and how to proceed (nobara-core-packages#171).
+
 * Wed Dec 09 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-13
 - Mask and stop PackageKit for the offline update boot. Started there by
   package scriptlets or D-Bus activation, it shared the RPM database with the
