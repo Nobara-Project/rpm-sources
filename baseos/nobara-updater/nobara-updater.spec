@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       12%{?dist}
+Release:       13%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -109,6 +109,14 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Wed Dec 09 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-13
+- Mask and stop PackageKit for the offline update boot. Started there by
+  package scriptlets or D-Bus activation, it shared the RPM database with the
+  final dependency check, which then crashed inside librpm's SQLite access and
+  rolled the update back (nobara-core-packages#164).
+- After a rollback, recovery cleanup removes the boot files of kernels only
+  the failed root had. They filled /boot and blocked the next update.
+
 * Wed Dec 09 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-12
 - retry-update rebuilds and checks the modules, initramfs and boot entries of
   every installed kernel before clearing a failed installation without
