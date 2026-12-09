@@ -2,13 +2,13 @@
 %global debug_package %{nil}
 %global dkms_source_dir %{_usrsrc}/%{name}-%{version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit 9f96cb54877c07d2dc6f7f43edca4d712efe20da
+%global commit 52f122483ad0fe486b9b5418d409d471474c907e
 
 Name:     xone
 # A new version (not just a release) for every source change: DKMS keys builds on
 # the version, so the same version over different source is never rebuilt
 Version:  0.5.8.4
-Release:  2%{?dist}
+Release:  3%{?dist}
 Summary:  Linux kernel driver for Xbox One and Xbox Series X|S accessories
 License:  GPLv2
 URL:      https://github.com/GloriousEggroll/xone
@@ -107,6 +107,13 @@ dkms remove -m %{name} -v %{version} --all --rpm_safe_upgrade || :
 %{_libexecdir}/xone-mtnet-setup
 
 %changelog
+* Wed Dec 09 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.5.8.4-3
+- xone_mtnet: bring the dongle back when Wi-Fi is turned off (NetworkManager,
+  rfkill, or systemd-rfkill at boot): its own radio is unblocked and the
+  interface is set up again; other radios aren't touched (rpm-sources#690)
+- xone-mtnet-setup logs why it failed to the journal (tag xone-mtnet)
+- Module code is unchanged from 0.5.8.4-2, so the version stays the same
+
 * Mon Nov 23 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.5.8.4-2
 - Require mt7xxx-firmware: without mt7662_rom_patch.bin mt76x2u fails to probe
   the dongle (error -2), so controllers can't pair

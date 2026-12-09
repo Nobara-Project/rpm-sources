@@ -1,6 +1,6 @@
 Name:           drm-awaiter
 Version:        1
-Release:        7%{?dist}
+Release:        8%{?dist}
 Summary:        Load GPU drivers from the root filesystem before graphical login
 License:        GPL-3.0-or-later
 URL:            https://github.com/CachyOS/CachyOS-PKGBUILDS/pull/1695
@@ -67,6 +67,14 @@ python3 test-dracut-conf.py
 %{_libexecdir}/drm-awaiter-initramfs
 
 %changelog
+* Wed Dec 09 2026 Nobara Project <contact@nobaraproject.org> - 1-8
+- When the boot display is an NVIDIA GPU, also leave the other display
+  devices' drivers out of host-only images, as before 1-7. With the monitor
+  on the NVIDIA card, an iGPU driver in the initramfs (amdgpu, i915) took
+  over from SimpleDRM and drew the boot splash and LUKS prompt on the iGPU's
+  unconnected outputs: a black screen at boot (rpm-sources#662). Machines
+  whose boot display is another GPU keep its driver in the initramfs.
+
 * Thu Nov 12 2026 Nobara Project <contact@nobaraproject.org> - 1-7
 - Leave only NVIDIA, Nouveau and Nova out of the initramfs. Every other GPU
   driver, on any architecture, is included as dracut normally selects it, so

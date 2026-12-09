@@ -27,8 +27,19 @@
 # Build flags come from the kernel, not rpm (rpm's LDFLAGS break the NVIDIA link)
 %undefine _auto_set_build_flags
 
-%global kernels_mainline 7.3.8-201.eac.nobara%{?dist}.%{_target_cpu}
-%global kernels_lts      6.18.66-201.lts.eac.nobara%{?dist}.%{_target_cpu}
+# Every kernel whose signed NVIDIA module is older than nvidia_prod_version.
+# kernel-eac requires its signed NVIDIA module while nvidia-kmod-common is
+# installed, and that module requires the exact nvidia-kmod-common version,
+# so an installed kernel left with old modules blocks the driver update.
+%global kernels_mainline %{lua:
+local k = {"7.3.4-200", "7.3.4-201", "7.3.4-202", "7.3.5-200", "7.3.6-200",
+           "7.3.7-200", "7.3.7-201", "7.3.8-200", "7.3.8-201"}
+for i, v in ipairs(k) do k[i] = v .. ".eac.nobara" .. rpm.expand("%{?dist}.%{_target_cpu}") end
+print(table.concat(k, " "))}
+%global kernels_lts %{lua:
+local k = {"6.18.60-202", "6.18.60-203", "6.18.60-204", "6.18.66-200", "6.18.66-201"}
+for i, v in ipairs(k) do k[i] = v .. ".lts.eac.nobara" .. rpm.expand("%{?dist}.%{_target_cpu}") end
+print(table.concat(k, " "))}
 %if "%{?copr_projectname}" == "linux-nobara-lts"
 %{!?kernels:%global kernels %{kernels_lts}}
 %else
@@ -42,7 +53,7 @@
 %global nvidia_epoch          3
 %global xone_version          0.5.8.4
 # Same fork commit as baseos/xone (xone_mtnet: both USB dongles on MediaTek's firmware, wake on wireless)
-%global xone_commit           9f96cb54877c07d2dc6f7f43edca4d712efe20da
+%global xone_commit           52f122483ad0fe486b9b5418d409d471474c907e
 %global xpad_noone_commit     c3d1610
 %global openrazer_version     3.12.4
 # Terra's dkms-/akmod-hid-tmff2, -hid-fanatecff and -new-lg4ff
@@ -87,7 +98,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        21%{?dist}
+Release:        23%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -151,11 +162,17 @@ BuildRequires:  make
 BuildRequires:  elfutils-libelf-devel
 BuildRequires:  kmod
 BuildRequires:  hostname
+# dnf installs at most installonly_limit (3) kernels in one transaction, so
+# builddep fails ("conflicting requests") with more kernel-devel packages.
+# Only the newest kernel's is installed; %%prep downloads and unpacks the
+# others (COPR builds have network access).
 %{lua:
-for kver in rpm.expand("%{kernels}"):gmatch("%S+") do
-    print("BuildRequires:  kernel-devel-uname-r = " .. kver .. "\n")
-end
+local last
+for kver in rpm.expand("%{kernels}"):gmatch("%S+") do last = kver end
+print("BuildRequires:  kernel-devel-uname-r = " .. last .. "\n")
 }
+BuildRequires:  dnf5
+BuildRequires:  cpio
 
 %description
 Out-of-tree kernel modules built for specific Nobara Easy Anti-Cheat kernels
@@ -184,7 +201,7 @@ local modules = {
             "Conflicts:      kmod-nvidia-prod-signed-KVER\n" },
   { name = "xone", dir = "xone", version = rpm.expand("%{xone_version}"),
     summary = "xone (Xbox One and Series X|S accessories) kernel modules",
-    extra = "Requires:       xone >= %{xone_version}\n" },
+    extra = "Requires:       xone >= %{xone_version}-3\n" },
   { name = "xpad-noone", dir = "xpad-noone", version = "1",
     summary = "xpad-noone (Xbox 360 controller) kernel module",
     extra = "Requires:       xpad-noone\n" },
@@ -295,11 +312,23 @@ apply r8125 %{P:600}
 apply msi-ec %{P:700}
 apply linuwu-sense %{P:800}
 apply system76-io %{P:900}
+# kernel-devel of the kernels not installed by BuildRequires (see there)
+mkdir -p kdevel-rpms kdevel
+for kver in %{kernels}; do
+    [ -d /usr/src/kernels/$kver ] && continue
+    dnf5 download -q --destdir=kdevel-rpms "kernel-devel-uname-r = $kver"
+    ls kdevel-rpms/*-$kver.rpm >/dev/null
+done
+for r in kdevel-rpms/*.rpm; do
+    [ -e "$r" ] || continue
+    rpm2cpio "$r" | (cd kdevel && cpio -idm --quiet)
+done
 
 %build
 %{modules_for}
 for kver in %{kernels}; do
     kdir=/usr/src/kernels/$kver
+    [ -d $kdir ] || kdir=$PWD/kdevel/usr/src/kernels/$kver
     for m in $(modules_for $kver); do
         rm -rf "build-$kver/$m"
         mkdir -p "build-$kver"
@@ -356,6 +385,22 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Wed Dec 09 2026 Nobara Project <support@nobaraproject.org> - 1-23
+- xone: fork 52f1224, matching baseos/xone 0.5.8.4-3 (the dongle comes back
+  after Wi-Fi is turned off, rpm-sources#690); the module code is unchanged
+- kmod-xone-signed requires xone >= 0.5.8.4-3, so EAC kernels get that fix
+  (it's in xone's udev rule and setup script)
+
+* Tue Dec 08 2026 Nobara Project <support@nobaraproject.org> - 1-22
+- Rebuild NVIDIA 620.85.02 (and the other modules) for every kernel-eac
+  that still had 620.70.06 modules: 7.3.4-200 to 7.3.8-200 and 6.18.60-202
+  to 6.18.66-200. 1-21 built only 7.3.8-201 and 6.18.66-201, so an installed
+  older kernel-eac kept requiring nvidia-kmod-common 620.70.06 and blocked
+  the 620.85.02 driver update.
+- Install only the newest kernel's kernel-devel as a BuildRequires and
+  download and unpack the others in %%prep: dnf's installonly_limit (3) made
+  builddep fail with "conflicting requests" for more kernels.
+
 * Mon Dec 07 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 1-21
 - Build for kernel-eac 7.3.8-201 and 6.18.66-201
 - Add system76-io %{s76io_version} (System76 Thelio Io board fan control:

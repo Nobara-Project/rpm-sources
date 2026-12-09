@@ -1,6 +1,6 @@
 Name:           nobara-community-wallpapers
 Version:        1.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Community-made wallpapers for Nobara
 License:        GPL-2.0-only
 URL:            https://github.com/nobara-project/nobara-core-packages
@@ -24,8 +24,9 @@ Wallpapers made by the Nobara community.
 
 This package also replaces the retired kde-nobara theme. On the first Plasma
 login after the upgrade, users who were on the Nobara theme are moved to the
-stock Breeze Dark global theme and default lock screen; their panel layout and
-desktop wallpaper are kept.
+stock Breeze Dark global theme, default lock screen and the stock Plasma panel
+layout. Pinned taskbar apps are carried over, and so is the desktop wallpaper
+when its image still exists.
 
 %prep
 %setup -T -b 0 -q -n nobara-community-wallpapers
@@ -51,11 +52,19 @@ nobara-kde-theme-migrate.service, before KWin and plasmashell start.
 
 For a user who was on the Nobara theme it:
   * applies the stock Breeze Dark global theme (colors, Plasma style, window
-    decoration, icons, cursor, splash and lock screen) without touching the
-    panel layout or the desktop wallpaper;
-  * swaps the Nobara "Peek at Desktop" panel widget for the stock one and
-    drops the invisible Nobara "Run Command" helper widget;
-  * resets the lock screen wallpaper if it was the Nobara default;
+    decoration, icons, cursor, splash and lock screen);
+  * replaces the Nobara panel layout, which is no longer shipped or
+    maintained, with the stock Plasma one. Plasma builds the stock layout
+    itself when the layout file is missing, so the old file is moved aside
+    (to plasma-org.kde.plasma.desktop-appletsrc.nobara-layout.bak). The
+    pinned taskbar apps, and the desktop wallpaper if its image still exists,
+    are stashed in nobara-layout-migrationrc and put back by a one-time
+    Plasma update script (nobara-restore-after-layout-reset.js);
+  * in any other layout, swaps the Nobara "Peek at Desktop" widget for the
+    stock one, drops the Nobara "Run Command" helper widget and resets widget
+    icons that pointed at the removed Nobara icons;
+  * resets the lock screen wallpaper if it was the Nobara default or its
+    image no longer exists;
   * points GTK apps and Konsole away from the removed Nobara themes.
 
 Every step only acts when it finds a Nobara reference, so running it for a
@@ -73,7 +82,10 @@ from pathlib import Path
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local" / "state")
-STAMP = STATE / "nobara" / "kde-theme-migrated"
+# Bump the stamp name when a later package version adds migration steps, so
+# users who already ran an older version run it again. Every step is safe to
+# repeat.
+STAMP = STATE / "nobara" / "kde-theme-migrated-2"
 KDEDEFAULTS = CONFIG / "kdedefaults"
 
 NOBARA_LNF = "org.nobaraproject.desktop"
@@ -82,6 +94,12 @@ TARGET_LNF = "org.kde.breezedark.desktop"
 OLD_SHOWDESKTOP = "org.kde.plasma.nobara.showdesktop"
 NEW_SHOWDESKTOP = "org.kde.plasma.showdesktop"
 OLD_RUNCOMMAND = "com.kde.plasma.nobara.runcommand"
+
+# Icons kde-nobara shipped. A panel widget configured with one of them (the
+# app menu button uses nobara-app-menu-icon) shows a blank icon once they are
+# gone; dropping the setting gives the widget back its default icon.
+REMOVED_ICON_RX = re.compile(
+    r"^icon=(?:\S*/)?(?:nobara-app-menu-icon|nobara-desktop-(?:show|hide)-symbolic)(?:\.svg)?\s*$")
 
 # Lock screen settings that came from kde-nobara.
 LOCKSCREEN_MARKERS = (
@@ -154,10 +172,131 @@ APPLET_RX = re.compile(r"^\[Containments\]\[(\d+)\]\[Applets\]\[(\d+)\](.*)$")
 GENERAL_RX = re.compile(r"^\[Containments\]\[(\d+)\]\[General\]\s*$")
 
 
+TASK_MANAGERS = ("org.kde.plasma.icontasks", "org.kde.plasma.taskmanager")
+DESKTOP_CONTAINMENTS = ("org.kde.plasma.folder", "org.kde.desktopcontainment")
+CONTAINMENT_RX = re.compile(r"^\[Containments\]\[(\d+)\]\s*$")
+APPLETSRC = CONFIG / "plasma-org.kde.plasma.desktop-appletsrc"
+LAYOUT_STASH = CONFIG / "nobara-layout-migrationrc"
+
+
+def parse_groups(text):
+    """Map each [group] header of a KConfig file to its raw key=value pairs."""
+    groups = {}
+    group = None
+    for line in text.splitlines():
+        s = line.strip()
+        if GROUP_RX.match(s):
+            group = s
+            groups.setdefault(group, {})
+        elif group and "=" in s and not s.startswith("#"):
+            key, value = s.split("=", 1)
+            groups[group][key] = value
+    return groups
+
+
+def split_kconfig_list(raw):
+    """Split a raw KConfig list value on its unescaped commas."""
+    items, cur, i = [], "", 0
+    while i < len(raw):
+        c = raw[i]
+        if c == "\\" and i + 1 < len(raw):
+            # "\," is a literal comma; keep every other escape for KConfig.
+            cur += "," if raw[i + 1] == "," else raw[i:i + 2]
+            i += 2
+            continue
+        if c == ",":
+            items.append(cur)
+            cur = ""
+        else:
+            cur += c
+        i += 1
+    items.append(cur)
+    return [item for item in items if item]
+
+
+def image_exists(raw):
+    path = raw.strip()
+    if path.startswith("file://"):
+        path = path[len("file://"):]
+    return bool(path) and Path(path).exists()
+
+
+def is_nobara_layout(text):
+    # A layout made from the Nobara panel template: its widgets, or its app
+    # menu icon if 1.0-1 already swapped the widgets (and left a backup).
+    return (any(marker in text for marker in (OLD_SHOWDESKTOP, OLD_RUNCOMMAND))
+            or "icon=nobara-app-menu-icon" in text
+            or APPLETSRC.with_name(APPLETSRC.name + ".nobara-theme-migration.bak").exists())
+
+
+def reset_nobara_layout():
+    text = read(APPLETSRC)
+    if text is None or not is_nobara_layout(text):
+        return
+    groups = parse_groups(text)
+
+    # Pinned apps of the first task manager that has any.
+    launchers = []
+    for group, keys in groups.items():
+        m = APPLET_RX.match(group)
+        if m and not m.group(3) and keys.get("plugin") in TASK_MANAGERS:
+            general = groups.get(f"[Containments][{m.group(1)}][Applets][{m.group(2)}][Configuration][General]", {})
+            launchers = split_kconfig_list(general.get("launchers", ""))
+            if launchers:
+                break
+
+    # Desktop wallpaper per screen, when it is a picture that still exists.
+    wallpapers = {}
+    for group, keys in groups.items():
+        m = CONTAINMENT_RX.match(group)
+        if not m or keys.get("plugin") not in DESKTOP_CONTAINMENTS:
+            continue
+        if keys.get("wallpaperplugin", "org.kde.image") != "org.kde.image":
+            continue
+        image = groups.get(f"[Containments][{m.group(1)}][Wallpaper][org.kde.image][General]", {}).get("Image", "")
+        screen = keys.get("lastScreen", "0")
+        if image_exists(image) and screen not in wallpapers:
+            wallpapers[screen] = image
+
+    stash = ["[Launchers]\n", f"count={len(launchers)}\n"]
+    stash += [f"{i}={item}\n" for i, item in enumerate(launchers)]
+    stash += ["\n[Wallpapers]\n"]
+    stash += [f"screen{screen}={image}\n" for screen, image in sorted(wallpapers.items())]
+    tmp = LAYOUT_STASH.with_name(LAYOUT_STASH.name + ".nobara-tmp")
+    tmp.write_text("".join(stash), encoding="utf-8", errors="surrogateescape")
+    os.replace(tmp, LAYOUT_STASH)
+
+    # With no layout file, plasmashell builds the stock layout on start.
+    bak = APPLETSRC.with_name(APPLETSRC.name + ".nobara-layout.bak")
+    if bak.exists():
+        APPLETSRC.unlink()
+    else:
+        os.replace(APPLETSRC, bak)
+
+    # Panel sizes and positions are kept per containment id in plasmashellrc;
+    # drop them so the stale ones do not land on the new panel.
+    shellrc = CONFIG / "plasmashellrc"
+    old = read(shellrc)
+    if old is not None:
+        out, group = [], ""
+        for line in old.splitlines(keepends=True):
+            s = line.strip()
+            if GROUP_RX.match(s):
+                group = s
+            if not group.startswith("[PlasmaViews]"):
+                out.append(line)
+        new = "".join(out)
+        if new != old:
+            write(shellrc, new)
+    log(f"replaced the Nobara panel layout with the stock one "
+        f"({len(launchers)} pinned apps and {len(wallpapers)} wallpapers carried over)")
+
+
 def fix_panel_widgets():
     path = CONFIG / "plasma-org.kde.plasma.desktop-appletsrc"
     text = read(path)
-    if text is None or (OLD_SHOWDESKTOP not in text and OLD_RUNCOMMAND not in text):
+    if text is None or not any(marker in text for marker in (
+            OLD_SHOWDESKTOP, OLD_RUNCOMMAND, "icon=nobara-", "/nobara-")):
         return
     lines = text.splitlines(keepends=True)
 
@@ -186,6 +325,8 @@ def fix_panel_widgets():
                 continue
         elif skipping:
             continue
+        elif APPLET_RX.match(group or "") and REMOVED_ICON_RX.match(s):
+            continue
         else:
             m = APPLET_RX.match(group or "")
             if m and not m.group(3) and s == "plugin=" + OLD_SHOWDESKTOP:
@@ -202,7 +343,7 @@ def fix_panel_widgets():
     new = re.sub(r"\n{3,}", "\n\n", "".join(out))
     if new != text:
         write(path, new, backup=True)
-        log("replaced Nobara panel widgets with stock ones")
+        log("replaced Nobara panel widgets and icons with stock ones")
 
 
 def strip_lines(path, keep):
@@ -230,7 +371,12 @@ def reset_lockscreen():
     def keep(group, line):
         if not group.startswith("[Greeter]"):
             return True
-        return not any(marker in line for marker in LOCKSCREEN_MARKERS)
+        if any(marker in line for marker in LOCKSCREEN_MARKERS):
+            return False
+        # A lock screen picture that is gone (kde-nobara's old wallpapers).
+        if line.startswith("Image=") and not image_exists(line[len("Image="):]):
+            return False
+        return True
 
     if strip_lines(CONFIG / "kscreenlockerrc", keep):
         log("reset the lock screen to the default theme and wallpaper")
@@ -276,7 +422,8 @@ def fix_konsole():
 
 def main():
     ok = True
-    steps = (apply_breeze_dark, fix_panel_widgets, reset_lockscreen, fix_gtk, fix_konsole)
+    steps = (apply_breeze_dark, reset_nobara_layout, fix_panel_widgets,
+             reset_lockscreen, fix_gtk, fix_konsole)
     for step in steps:
         try:
             if step() is False:
@@ -309,7 +456,7 @@ Documentation=file:///usr/libexec/nobara-kde-theme-migrate
 # Runs once per user, before the compositor, splash and shell read their
 # config, so the first session after the upgrade already comes up Breeze Dark.
 Before=plasma-kwin_wayland.service plasma-ksplash.service plasma-kded6.service plasma-ksmserver.service plasma-plasmashell.service
-ConditionPathExists=!%%S/nobara/kde-theme-migrated
+ConditionPathExists=!%%S/nobara/kde-theme-migrated-2
 
 [Service]
 Type=oneshot
@@ -321,6 +468,53 @@ Slice=session.slice
 WantedBy=plasma-core.target
 NOBARA_UNIT_EOF
 chmod 0644 %{buildroot}%{_userunitdir}/nobara-kde-theme-migrate.service
+
+# Plasma runs each script in this folder once per user, after it loads the
+# layout: this one puts back what nobara-kde-theme-migrate stashed when it
+# replaced a Nobara panel layout with the stock one.
+mkdir -p %{buildroot}%{_datadir}/plasma/shells/org.kde.plasma.desktop/contents/updates
+cat > %{buildroot}%{_datadir}/plasma/shells/org.kde.plasma.desktop/contents/updates/nobara-restore-after-layout-reset.js << 'NOBARA_JS_EOF'
+// Put the pinned taskbar apps and the desktop wallpaper back after
+// /usr/libexec/nobara-kde-theme-migrate replaced a retired Nobara panel
+// layout with the stock one. Without its stash this does nothing.
+var stash = ConfigFile("nobara-layout-migrationrc", "Launchers");
+var count = parseInt(stash.readEntry("count") || "0", 10);
+var launchers = [];
+for (var i = 0; i < count; ++i) {
+    var item = stash.readEntry(String(i));
+    if (item) {
+        launchers.push(String(item));
+    }
+}
+if (launchers.length > 0) {
+    panels().forEach(function (panel) {
+        panel.widgets().forEach(function (widget) {
+            if (widget.type === "org.kde.plasma.icontasks" || widget.type === "org.kde.plasma.taskmanager") {
+                widget.currentConfigGroup = ["General"];
+                widget.writeConfig("launchers", launchers);
+            }
+        });
+    });
+}
+stash.deleteEntry("count");
+for (var j = 0; j < count; ++j) {
+    stash.deleteEntry(String(j));
+}
+
+var walls = ConfigFile("nobara-layout-migrationrc", "Wallpapers");
+desktops().forEach(function (desktop) {
+    var image = walls.readEntry("screen" + desktop.screen);
+    if (image) {
+        desktop.wallpaperPlugin = "org.kde.image";
+        desktop.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+        desktop.writeConfig("Image", String(image));
+    }
+});
+walls.keyList.forEach(function (key) {
+    walls.deleteEntry(key);
+});
+NOBARA_JS_EOF
+chmod 0644 %{buildroot}%{_datadir}/plasma/shells/org.kde.plasma.desktop/contents/updates/nobara-restore-after-layout-reset.js
 
 mkdir -p %{buildroot}%{_userunitdir}/plasma-core.target.wants
 ln -s ../nobara-kde-theme-migrate.service %{buildroot}%{_userunitdir}/plasma-core.target.wants/nobara-kde-theme-migrate.service
@@ -339,6 +533,19 @@ if [ ! -d %{_datadir}/plasmalogin/wallpapers/nobara ]; then
         [ -f "$f" ] && sed -i '\|^Image=\(file:/*\)\?/*usr/share/plasmalogin/wallpapers/nobara/|d' "$f"
     done
 fi
+# kde-nobara listed only the files in these folders, so removing it leaves the
+# folders behind, empty. An empty theme folder still looks like an installed
+# theme to some tools: remove the ones that are empty.
+for d in %{_datadir}/plasma/look-and-feel/org.nobaraproject.desktop \
+         %{_datadir}/plasma/desktoptheme/Nobara \
+         %{_datadir}/plasma/layout-templates/org.kde.plasma.desktop.nobaraPanel \
+         %{_datadir}/plasma/plasmoids/org.kde.plasma.nobara.showdesktop \
+         %{_datadir}/plasma/plasmoids/com.kde.plasma.nobara.runcommand \
+         %{_datadir}/themes/Nobara \
+         %{_datadir}/sddm/themes/nobara \
+         %{_datadir}/plasmalogin/wallpapers/nobara; do
+    [ -d "$d" ] && find "$d" -depth -type d -empty -delete 2>/dev/null
+done
 # kde-nobara enabled these user units globally but never disabled them.
 rm -f %{_sysconfdir}/systemd/user/default.target.wants/nobara-clean-theme-login.service \
       %{_sysconfdir}/systemd/user/shutdown.target.wants/nobara-clean-theme-logout.service
@@ -350,10 +557,21 @@ rm -f %{_sysconfdir}/systemd/user/default.target.wants/nobara-clean-theme-login.
 %{_datadir}/wallpapers/[Nn]obara-*
 %{_libexecdir}/nobara-kde-theme-migrate
 %{_userunitdir}/nobara-kde-theme-migrate.service
+%{_datadir}/plasma/shells/org.kde.plasma.desktop/contents/updates/nobara-restore-after-layout-reset.js
 %dir %{_userunitdir}/plasma-core.target.wants
 %{_userunitdir}/plasma-core.target.wants/nobara-kde-theme-migrate.service
 
 %changelog
+* Wed Dec 09 2026 Thomas Crider <gloriouseggroll@gmail.com> - 1.0-2
+- Replace the Nobara panel layout, which is no longer shipped or maintained,
+  with the stock Plasma layout; pinned taskbar apps are carried over, and so
+  is the desktop wallpaper when its image still exists
+- The app menu button kept the removed Nobara icon and showed a blank icon:
+  widgets set to a removed Nobara icon go back to their default
+- Reset a lock screen wallpaper whose image no longer exists
+- Remove the empty Nobara theme folders that kde-nobara left behind
+- Run the migration again for users who already ran the 1.0-1 one
+
 * Mon Dec 07 2026 Thomas Crider <gloriouseggroll@gmail.com> - 1.0-1
 - Initial package: the community wallpapers formerly shipped in kde-nobara
 - Replaces the retired kde-nobara, kde-nobara-sddm and kde-nobara-plasmalogin;

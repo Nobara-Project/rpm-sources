@@ -14,8 +14,12 @@ computer's displays use, and a generic image (`--no-hostonly`, such as the
 rescue image) has them all. The boot splash and LUKS prompt are then drawn
 by the real driver at the monitor's resolution; on SimpleDRM they get the
 firmware framebuffer's, which many GPUs start at a lower resolution that the
-monitor stretches. amdgpu brings its firmware for every AMD GPU generation
-(about 33 MB per image). After mounting the real root, the
+monitor stretches. When the boot display is an NVIDIA GPU, a host-only
+image leaves out the other display devices' drivers too, as before 1-7:
+the NVIDIA driver waits for the real root, so an iGPU driver in the
+initramfs would take over from SimpleDRM and draw the splash and LUKS
+prompt on the iGPU's outputs, usually with no monitor connected. amdgpu
+brings its firmware for every AMD GPU generation (about 33 MB per image). After mounting the real root, the
 generator detects PCI display devices and orders the display manager and
 tty1 login after a bounded module-loading service. NVIDIA packages retain
 their Nouveau/Nova blacklists to select the installed NVIDIA driver. There
