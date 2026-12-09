@@ -38,7 +38,7 @@
 %ifarch aarch64 x86_64 %{ix86}
 %if !0%{?rhel}
 %global with_asahi     1
-%global with_d3d12     1
+#%%global with_d3d12     1
 %global with_etnaviv   1
 %global with_lima      1
 %global with_tegra     1
@@ -73,8 +73,8 @@
 
 Name:           mesa
 Summary:        Mesa graphics libraries
-Version:        26.3.1
-Release:        3%{?dist}
+Version:        26.3.2
+Release:        1%{?dist}
 License:        MIT AND BSD-3-Clause AND SGI-B-2.0
 URL:            http://www.mesa3d.org
 
@@ -567,7 +567,9 @@ ln -s libGLX_mesa.so.0 %{buildroot}%{_libdir}/libGLX_system.so.0
 %{_datadir}/drirc.d/00-crocus-defaults.conf
 %{_datadir}/drirc.d/00-iris-defaults.conf
 %{_datadir}/drirc.d/00-asahi-defaults.conf
+%if 0%{?with_d3d12}
 %{_datadir}/drirc.d/00-d3d12-defaults.conf
+%endif
 %{_datadir}/drirc.d/00-msm-defaults.conf
 %{_datadir}/drirc.d/00-panfrost-defaults.conf
 %{_datadir}/drirc.d/00-r300-defaults.conf
@@ -762,6 +764,10 @@ ln -s libGLX_mesa.so.0 %{buildroot}%{_libdir}/libGLX_system.so.0
 %endif
 
 %changelog
+* Wed Dec 09 2026 LionHeartP <LionHeartP@proton.me> - 26.3.2-1
+- Update to 26.3.2
+- Disable d3d12 as it's useless for us and the extra ICDs cause issues
+
 * Fri Dec 04 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 26.3.1-3
 - Fix direct scanout with linux-dmabuf v6 compositors: accept surface
   feedback with a sampling tranche when main_device is not sent
