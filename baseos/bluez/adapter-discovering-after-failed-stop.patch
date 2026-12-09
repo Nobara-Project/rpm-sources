@@ -1,0 +1,97 @@
+From 4f3428e9df2f967fea27e9e9f160dc2fb49bf915 Mon Sep 17 00:00:00 2001
+From: Kevin Dewald <kevin@simpleble.org>
+Date: Tue, 27 Oct 2026 10:19:22 -0700
+Subject: [PATCH 1/2] adapter: Fix Discovering staying true after a rejected
+ stop
+
+The kernel rejects Stop Discovery when no discovery is active by the
+time it processes the command, because the discovery ended or another
+mgmt client stopped it just before. stop_discovery_complete() then
+removes the client but keeps the discovery state, so Discovering stays
+true with no client left, and the next StartDiscovery with the same
+filter returns without starting a discovery. The client that called
+StopDiscovery also gets an InProgress error, and "No discovery started"
+if it tries again.
+
+Treat MGMT_STATUS_REJECTED as the discovery being stopped, as
+stop_passive_scanning_complete() already does.
+
+Closes: https://github.com/bluez/bluez/issues/2547
+Link: https://github.com/bluez/bluez/issues/807
+Fixes: c1226f79ec97 ("adapter: Fix not checking status of stop discovery command")
+Assisted-by: Claude:claude-opus-5.5
+---
+ src/adapter.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/src/adapter.c b/src/adapter.c
+index 1561ea3bf..4d753028a 100644
+--- a/src/adapter.c
++++ b/src/adapter.c
+@@ -2194,6 +2194,14 @@ static void stop_discovery_complete(uint8_t status, uint16_t length,
+ 
+ 	DBG("status 0x%02x", status);
+ 
++	/*
++	 * MGMT_STATUS_REJECTED is returned from kernel when no discovery is
++	 * active, e.g. because it ended or another mgmt client stopped it
++	 * just before this command, so treat it as stopped as well.
++	 */
++	if (status == MGMT_STATUS_REJECTED)
++		status = MGMT_STATUS_SUCCESS;
++
+ 	client = discovery_complete(adapter, status);
+ 	if (client)
+ 		discovery_remove(client);
+-- 
+2.56.1
+
+
+From cad7a98e728fbd508db71d583a4dc97ca330f0ad Mon Sep 17 00:00:00 2001
+From: Kevin Dewald <kevin@simpleble.org>
+Date: Tue, 27 Oct 2026 10:19:23 -0700
+Subject: [PATCH 2/2] adapter: Fix Discovering staying true after a failed stop
+
+When Stop Discovery for the last client fails, for example because the
+controller times out the scan disable, stop_discovery_complete()
+removes the client but keeps Discovering true until the kernel reports
+the discovery state. When the kernel then reports the discovery as
+stopped, discovering_callback() only triggers passive scanning, as no
+client is left, so Discovering stays true and the next StartDiscovery
+with the same filter returns without starting a discovery.
+
+Clear Discovering when the kernel reports the discovery as stopped and
+no client is left.
+
+Fixes: c1226f79ec97 ("adapter: Fix not checking status of stop discovery command")
+Assisted-by: Claude:claude-opus-5.5
+---
+ src/adapter.c | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/src/adapter.c b/src/adapter.c
+index 4d753028a..edd2fdaf4 100644
+--- a/src/adapter.c
++++ b/src/adapter.c
+@@ -2146,6 +2146,18 @@ static void discovering_callback(uint16_t index, uint16_t length,
+ 	 * passive scanning attempt.
+ 	 */
+ 	if (!adapter->discovery_list) {
++		/*
++		 * Discovering is left set when stopping the discovery of the
++		 * last client failed, so clear it once the kernel reports the
++		 * discovery as stopped.
++		 */
++		if (!adapter->discovery_enable && adapter->discovering) {
++			adapter->discovering = false;
++			g_dbus_emit_property_changed(dbus_conn, adapter->path,
++							ADAPTER_INTERFACE,
++							"Discovering");
++		}
++
+ 		if (!adapter->connect_le)
+ 			trigger_passive_scanning(adapter);
+ 		return;
+-- 
+2.56.1
+

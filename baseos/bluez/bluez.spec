@@ -7,7 +7,7 @@
 %endif
 
 Name:    bluez
-Version: 5.86
+Version: 5.87
 Release: 1%{?dist}
 Summary: Bluetooth utilities
 License: GPL-2.0-or-later
@@ -31,10 +31,28 @@ Patch6: 0021-valve-bluetooth-ll-privacy.patch
 # https://lore.kernel.org/all/CABBYNZKFEBuW2OeU4uOSfku=-jCnn3oXJENDMBGmkqP-4rybDA@mail.gmail.com/t/#u
 Patch7: 0001-BlueZ-adapter-Fix-execute-LE-Add-Device-To-Resolving.patch
 
-# Fedora patches
-Patch10: big-endian-5.86.patch
-Patch11: 0001-a2dp-connect-source-profile-after-sink.patch
-Patch12: bluetoothctl-no-output.patch
+# SteamOS: Fix unstable BT connection with Nintendo Switch Pro v1
+# Part of https://gitlab.steamos.cloud/holo-team/tasks/-/work_items/2268 and
+# https://gitlab.steamos.cloud/holo-team/tasks/-/work_items/2287
+Patch8: 0024-Modify-Nintendo-gamepad-abnormal-disconnect-during-use.patch
+# SteamOS: backport upstream fixes for test-mesh-crypto failures in CI
+Patch9: 0001-test-mesh-crypto-Don-t-attempt-to-run-test-if-AF_ALG.patch
+Patch10: 0001-test-mesh-crypto-Fix-retval-for-skipped-test.patch
+
+# Nobara: upstream fixes from 5.88, until SteamOS moves past 5.87. Drop each
+# one when following a SteamOS release that contains it.
+# LE discovery stuck "Discovering: yes" after a failed or rejected
+# StopDiscovery (Nobara-Project/rpm-sources#671), 4f3428e9df2f + cad7a98e728f
+Patch20: adapter-discovering-after-failed-stop.patch
+# CVE-2026-75032: AVRCP GetFolderItems out-of-bounds read (from Fedora)
+Patch21: avrcp-getfolderitems.patch
+# CVE-2026-80186: stack overflow parsing remote device names (from Fedora)
+Patch22: name2utf8-overflow.patch
+# CVE-2026-80185: SDP XML type confusion (from Fedora)
+Patch23: sdp-xml-type-confusion.patch
+# The CVE-2026-19774 fix in 5.87 stopped A2DP loading remote endpoints from
+# its cache, and did not bound the copy; b7d71e506 validates the size
+Patch24: a2dp-fix-loading-remote-sep-from-cache.patch
 
 BuildRequires: dbus-devel >= 1.6
 BuildRequires: glib2-devel
@@ -371,6 +389,15 @@ install emulator/btvirt ${RPM_BUILD_ROOT}/%{_libexecdir}/bluetooth/
 %{_userunitdir}/obex.service
 
 %changelog
+* Wed Dec 09 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 5.87-1
+- Follow SteamOS bluez 5.87-2.5: updated wake-policy plugin, Nintendo Switch
+  Pro v1 connection fix, test-mesh-crypto fixes
+- Drop Fedora's 5.86 patches, now upstream
+- Backport from 5.88: LE discovery stuck after a failed or rejected stop
+  (Nobara-Project/rpm-sources#671), loading remote A2DP endpoints from cache
+- Backport fixes for CVE-2026-75032, CVE-2026-80185 and CVE-2026-80186
+  (CVE-2026-19774 is fixed in 5.87)
+
 * Fri Feb 27 2026 Bastien Nocera <bnocera@redhat.com> - 5.86-4
 - Re-add btmgmt as it does not require bluetoothd to be running,
   unlike bluetoothctl mgmt
