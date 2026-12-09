@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Matthew Schwartz <matthew.schwartz@linux.dev>
+Date: Fri, 30 Oct 2026 13:04:31 -0700
+Subject: [PATCH] vblankmanager: keep the fixed-refresh wakeup after the
+ previous vblank
+
+From about 240 Hz up, the compositing floor plus the redzone fills the
+whole refresh, so the wakeup lands on the vblank that anchors it. On an
+RTX 5090 that commit completes off the refresh grid and the schedule
+slips, about 114 flips a second at a pinned 120 Hz.
+
+Cap the lead so the wakeup falls at least a redzone after the anchoring
+vblank, or half a refresh when the redzone is longer. The 5090 needs
+about 30% of a refresh of room to stay on the grid. Below 300 Hz this
+costs at most one redzone, and only when the lead nearly fills the
+refresh.
+
+Closes: https://github.com/ValveSoftware/gamescope/issues/2527
+(cherry picked from commit 309eee74f967d458cf71836619132010f88ee796)
+---
+ src/vblankmanager.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/src/vblankmanager.cpp b/src/vblankmanager.cpp
+index 5814ee4..ecf7dce 100644
+--- a/src/vblankmanager.cpp
++++ b/src/vblankmanager.cpp
+@@ -195,6 +195,8 @@ namespace gamescope
+ 				m_ulRollingMaxDrawTime = ulNewRollingDrawTime;
+ 
+ 			ulOffset = ulNewRollingDrawTime + ulRedZone;
++			// The wake must land after the anchoring vblank is reported, or Next() slips it a whole refresh.
++			ulOffset = std::min( ulOffset, ulRefreshInterval - std::min( ulRedZone, ulRefreshInterval / 2 ) );
+ 
+ 			if ( vblank_debug && !bPreemptive )
+ 				VBlankDebugSpew( ulOffset, ulDrawTime, ulRedZone );

@@ -9,7 +9,7 @@
 
 Name:           gamescope
 Version:        %(t=%{ogc_tag}; echo ${t%%-*})
-Release:        1.%{ogc_rel}%{?dist}
+Release:        2.%{ogc_rel}%{?dist}
 Summary:        Micro-compositor for video games on Wayland
 
 License:        BSD
@@ -23,6 +23,21 @@ Source1:        asus.z13.lcd.lua
 
 # From Fedora, by way of Terra: build with the system's stb and glm
 Patch1:         Use-system-stb-glm.patch
+
+# Frame pacing and frame limiter fixes from upstream ValveSoftware/gamescope,
+# newer than 3.17.0-ogc1 (SteamOS 3.9.7/3.9.8). Upstream commits:
+# 309eee74f9: games below the refresh rate on 240 Hz and faster displays
+Patch2:         vblankmanager-fixed-refresh-wakeup-after-previous-vblank.patch
+# 4c2ed60083: a swapchain acquire fence leaked on every swapchain remake
+Patch3:         rendervulkan-create-swapchain-acquire-fence-once.patch
+# 37c1d3f69e: --framerate-limit was dropped after the first frame
+Patch4:         steamcompmgr-keep-framerate-limit-across-refresh-cycle-updates.patch
+# b1cc416f92: frames whose fence had already signaled showed a refresh late
+# (rebased: 3.17.0-ogc1 has no subsurface commit queue)
+Patch5:         steamcompmgr-import-commits-before-done-commits.patch
+# a0e8076aca: gamescope hung or crashed closing the KMS device on exit
+# (Switch to Desktop), leaving the display stuck
+Patch6:         wlserver-hold-wlserver-lock-while-closing-kms-device.patch
 
 BuildRequires:  meson >= 0.54.0
 BuildRequires:  ninja-build

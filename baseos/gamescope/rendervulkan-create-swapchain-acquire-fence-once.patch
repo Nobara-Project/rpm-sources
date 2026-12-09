@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Matthew Schwartz <matthew.schwartz@linux.dev>
+Date: Mon, 7 Dec 2026 14:37:26 -0800
+Subject: [PATCH] rendervulkan: create the swapchain acquire fence once
+
+Every swapchain remake creates a new acquire fence and leaks the
+previous one.
+
+The fence is always unsignaled between acquires, so the first one can
+serve every swapchain.
+
+(cherry picked from commit 4c2ed60083d3882eddbb61ada2c429a72003f77a)
+---
+ src/rendervulkan.cpp | 11 +++++++----
+ 1 file changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/src/rendervulkan.cpp b/src/rendervulkan.cpp
+index 77134f2..0c3d117 100644
+--- a/src/rendervulkan.cpp
++++ b/src/rendervulkan.cpp
+@@ -3392,11 +3392,14 @@ bool vulkan_make_swapchain( VulkanOutput_t *pOutput )
+ 			return false;
+ 	}
+ 
+-	VkFenceCreateInfo fenceInfo = {
+-		.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
+-	};
++	if ( pOutput->acquireFence == VK_NULL_HANDLE )
++	{
++		VkFenceCreateInfo fenceInfo = {
++			.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
++		};
+ 
+-	g_device.vk.CreateFence( g_device.device(), &fenceInfo, nullptr, &pOutput->acquireFence );
++		g_device.vk.CreateFence( g_device.device(), &fenceInfo, nullptr, &pOutput->acquireFence );
++	}
+ 
+ 	vulkan_update_swapchain_hdr_metadata(pOutput);
+ 
