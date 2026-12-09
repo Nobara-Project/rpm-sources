@@ -1,9 +1,9 @@
 %global _default_patch_fuzz 2
 
-%global commit 2f2105eb694d82909346ca6cb9cd71d45626132d
+%global commit d3d6efeef62d2dfa9fa5263e200ea30b698c01ad
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global build_timestamp %(date +"%Y%m%d")
-%global rel_build 4.git.%{build_timestamp}.%{shortcommit}%{?dist}
+%global rel_build 5.git.%{build_timestamp}.%{shortcommit}%{?dist}
 
 %ifnarch s390x
 %global with_hardware 1
@@ -44,7 +44,7 @@
 %ifarch aarch64 x86_64 %{ix86}
 %if !0%{?rhel}
 %global with_asahi     1
-%global with_d3d12     1
+#%%global with_d3d12     1
 %global with_etnaviv   1
 %global with_lima      1
 %global with_tegra     1
@@ -492,6 +492,7 @@ rm -Rf %{buildroot}%{_libdir}/dri/sti_dri.so
 rm -Rf %{buildroot}%{_libdir}/dri/stm_dri.so
 rm -Rf %{buildroot}%{_libdir}/dri/udl_dri.so
 rm -Rf %{buildroot}%{_libdir}/dri/v3d_dri.so
+rm -Rf %{buildroot}%{_libdir}/dri/verisilicon_dri.so
 rm -Rf %{buildroot}%{_libdir}/dri/vkms_dri.so
 rm -Rf %{buildroot}%{_libdir}/dri/zynqmp-dpsub_dri.so
 rm -Rf %{buildroot}%{_libdir}/libRusticlOpenCL*
@@ -575,6 +576,10 @@ rm -Rf %{buildroot}%{_datadir}/drirc.d/00-radv-defaults.conf
 %endif
 
 %changelog
+* Wed Dec 09 2026 LionHeartP <LionHeartP@proton.me> - 27.0.0-5
+- Update to latest commit
+- Disable d3d12 as it's useless for us and the extra ICDs cause issues
+
 * Fri Dec 04 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 27.0.0-4
 - Fix direct scanout with linux-dmabuf v6 compositors: accept surface
   feedback with a sampling tranche when main_device is not sent
