@@ -115,7 +115,6 @@ be dropped by upstream. Utilities include:
 	- gatttool
 	- hciattach
 	- hciconfig
-	- hcidump
 	- hcitool
 	- meshctl
 	- rfcomm
@@ -215,6 +214,9 @@ install -m0755 attrib/gatttool $RPM_BUILD_ROOT%{_bindir}
 # "make install" fails to install avinfo
 # Red Hat Bugzilla bug #1699680
 install -m0755 tools/avinfo $RPM_BUILD_ROOT%{_bindir}
+
+# "make install" fails to install btsnoop
+install -m0755 tools/btsnoop $RPM_BUILD_ROOT%{_bindir}
 
 # btmgmt is not installed by "make install", but it is useful for debugging
 # some issues and to set the MAC address on HCIs which don't have their
@@ -321,7 +323,6 @@ install emulator/btvirt ${RPM_BUILD_ROOT}/%{_libexecdir}/bluetooth/
 %{_bindir}/gatttool
 %{_bindir}/hciattach
 %{_bindir}/hciconfig
-%{_bindir}/hcidump
 %{_bindir}/hcitool
 %{_bindir}/meshctl
 %{_bindir}/rfcomm
@@ -329,7 +330,6 @@ install emulator/btvirt ${RPM_BUILD_ROOT}/%{_libexecdir}/bluetooth/
 %{_mandir}/man1/ciptool.1.*
 %{_mandir}/man1/hciattach.1.*
 %{_mandir}/man1/hciconfig.1.*
-%{_mandir}/man1/hcidump.1.*
 %{_mandir}/man1/hcitool.1.*
 %{_mandir}/man1/rfcomm.1.*
 %{_mandir}/man1/sdptool.1.*
@@ -341,6 +341,8 @@ install emulator/btvirt ${RPM_BUILD_ROOT}/%{_libexecdir}/bluetooth/
 %{_libdir}/libbluetooth.so.*
 
 %files libs-devel
+%{_bindir}/btsnoop
+%{_mandir}/man7/btsnoop.7.*
 %doc doc/*txt
 %{_bindir}/isotest
 %{_bindir}/l2test
@@ -397,6 +399,7 @@ install emulator/btvirt ${RPM_BUILD_ROOT}/%{_libexecdir}/bluetooth/
   (Nobara-Project/rpm-sources#671), loading remote A2DP endpoints from cache
 - Backport fixes for CVE-2026-75032, CVE-2026-80185 and CVE-2026-80186
   (CVE-2026-19774 is fixed in 5.87)
+- Drop hcidump, removed upstream in 5.87 (use btmon); install the new btsnoop
 
 * Fri Feb 27 2026 Bastien Nocera <bnocera@redhat.com> - 5.86-4
 - Re-add btmgmt as it does not require bluetoothd to be running,
