@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       11%{?dist}
+Release:       12%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -109,6 +109,19 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Wed Dec 09 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-12
+- retry-update rebuilds and checks the modules, initramfs and boot entries of
+  every installed kernel before clearing a failed installation without
+  rollback: the failed job never ran finalize, so a kernel whose install
+  scriptlet failed could lack them (nobara-core-packages#177).
+- A prepared or scheduled update on a system without automatic rollback says
+  so, with the reason, in nobara-sync and the App Center instead of only in
+  the update log (nobara-core-packages#178).
+- A failed offline installation without rollback explains how to restart and
+  boot normally, or into an older kernel, instead of sending users to
+  recovery media first. RECOVERY.md documents which layouts get automatic
+  rollback and how to check them.
+
 * Tue Dec 08 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-10
 - Startup confirmation checks the login manager again on graphical boots
   (nobara-core-packages#176). graphical.target is still inactive while
