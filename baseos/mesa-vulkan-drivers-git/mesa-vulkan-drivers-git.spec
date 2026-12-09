@@ -503,7 +503,6 @@ rm -Rf %{buildroot}%{_libdir}/libgbm.so.1.*
 rm -Rf %{buildroot}%{_libdir}/libgbm.so
 rm -Rf %{buildroot}%{_includedir}/gbm.h
 rm -Rf %{buildroot}%{_libdir}/pkgconfig/gbm.pc
-rm -Rf %{buildroot}%{_libdir}/dri/verisilicon_dri.so
 %ifarch %{ix86}
 rm -Rf %{buildroot}%{_datadir}/drirc.d/00-radv-defaults.conf
 %endif
