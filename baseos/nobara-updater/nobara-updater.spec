@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       14%{?dist}
+Release:       15%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -109,6 +109,22 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Thu Dec 10 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-15
+- Soft reboots: Restart in DNF App Center and nobara-sync reboot enter offline
+  mode with systemctl soft-reboot, without firmware, boot loader or kernel
+  startup. A successful update returns the same way when the running kernel
+  and its modules are unchanged; a new kernel, kernel drivers, microcode, a
+  release upgrade or fixups still restart fully, and so does recovery. The
+  trial boot is used up before a soft return, so a real restart before
+  confirmation boots the saved system. soft_reboot: false in
+  /etc/nobara-updater/offline.json restores full restarts.
+- Leave offline mode after a failure before any package changed (mismatched
+  downloads, packages changed since preparation, a failed snapshot). Offline
+  mode previously stayed on screen until a forced restart.
+- nobara-sync shows the notices from updates.nobaraproject.org/updates.txt
+  again before updating.
+- Remove xwaylandvideobridge, no longer used or shipped.
+
 * Wed Dec 09 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-14
 - Kernel retention honors an installonly_limit set in DNF's configuration for
   standard kernels, and runs once per confirmed update instead of on every
