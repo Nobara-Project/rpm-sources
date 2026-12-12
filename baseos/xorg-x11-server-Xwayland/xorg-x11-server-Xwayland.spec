@@ -8,7 +8,7 @@
 
 Summary:   Xwayland
 Name:      xorg-x11-server-Xwayland
-Version:   24.1.14
+Version:   24.1.15
 Release:   1%{?gitdate:.%{gitdate}git%{shortcommit}}%{?dist}
 
 URL:       http://www.x.org
@@ -136,6 +136,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %{_libdir}/pkgconfig/xwayland.pc
 
 %changelog
+* Sat Dec 12 2026 LionHeartP <LionHeartP@proton.me> - 24.1.15-1
+- Update to xwayland 24.1.15
+  CVE fix for:
+  CVE-2026-109092, CVE-2026-109093, CVE-2026-109904, CVE-2026-109094,
+  CVE-2026-109095, CVE-2026-109096, CVE-2026-109903
 * Thu Oct 22 2026 LionHeartP <LionHeartP@proton.me> - 24.1.14-1
 - Update to xwayland 24.1.14
   CVE fix for: CVE-2026-88812, CVE-2026-93515, CVE-2026-93516,
