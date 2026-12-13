@@ -66,7 +66,6 @@ Signed-off-by: Peter Jung <admin@ptr1337.dev>
  include/linux/mhi.h                           |    2 +
  include/linux/platform_profile.h              |    1 +
  sound/hda/codecs/realtek/alc269.c             |   59 +
- sound/soc/amd/acp/acp-mach.h                  |    2 +-
  sound/soc/codecs/Kconfig                      |    2 +
  sound/soc/codecs/Makefile                     |    1 +
  sound/soc/codecs/aw87xxx/Kconfig              |    5 +
@@ -14882,20 +14881,6 @@ index 2e2e90d..c17d6ec 100644
  	{.id = ALC282_FIXUP_ASUS_TX300, .name = "asus-tx300"},
  	{.id = ALC283_FIXUP_INT_MIC, .name = "alc283-int-mic"},
  	{.id = ALC290_FIXUP_MONO_SPEAKERS_HSJACK, .name = "mono-speakers"},
-diff --git a/sound/soc/amd/acp/acp-mach.h b/sound/soc/amd/acp/acp-mach.h
-index f94c30c20f20..c3b3f047969c 100644
---- a/sound/soc/amd/acp/acp-mach.h
-+++ b/sound/soc/amd/acp/acp-mach.h
-@@ -29,8 +29,8 @@
- enum be_id {
- 	HEADSET_BE_ID = 0,
- 	AMP_BE_ID,
--	DMIC_BE_ID,
- 	BT_BE_ID,
-+	DMIC_BE_ID,
- };
- 
- enum cpu_endpoints {
 diff --git a/sound/soc/codecs/Kconfig b/sound/soc/codecs/Kconfig
 index 91ac99bc3edb..4b7cf9fcf4e3 100644
 --- a/sound/soc/codecs/Kconfig

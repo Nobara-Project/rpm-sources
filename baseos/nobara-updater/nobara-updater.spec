@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       15%{?dist}
+Release:       17%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -104,11 +104,28 @@ done
 %{_unitdir}/dnf-system-upgrade.service.d/
 %{_unitdir}/dnf-system-upgrade-cleanup.service.d/
 %{_unitdir}/packagekit-offline-update.service.d/
+%{_unitdir}/plymouth-start.service.d/
+%{_unitdir}/plymouth-read-write.service.d/
 
 %clean
 rm -rf %{buildroot}
 
 %changelog
+* Thu Dec 10 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-17
+- Show the Plymouth progress screen after a soft reboot into offline mode.
+  plymouth-start.service and plymouth-read-write.service stayed active
+  across soft reboots, so the splash was never started again and offline
+  mode showed console text. A drop-in resets them on every soft reboot.
+- Do not start an offline installation on a discharging battery below 20%
+  (min_battery_percent in /etc/nobara-updater/offline.json, 0 disables).
+  Offline mode keeps the prepared update, returns to the desktop without
+  changing anything and shows a notification; nobara-sync reboot refuses to
+  restart while the battery is low.
+
+* Thu Dec 10 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-16
+- Rebuild: 2.0.2-15 was built from an older source tarball without the
+  soft reboot changes.
+
 * Thu Dec 10 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-15
 - Soft reboots: Restart in DNF App Center and nobara-sync reboot enter offline
   mode with systemctl soft-reboot, without firmware, boot loader or kernel

@@ -6,7 +6,7 @@
 %global _sourcedir %(d="%{_sourcedir}"; [ -f "$d/genconfig.py" ] || d="$d/.."; cd "$d" && pwd)
 %global nobara_eac 1
 # Refuse to build from a kernel.spec this file wasn't generated from
-%global nobara_eac_base_sha256 fc54b8d307470f94472c7a1f7e826d6aeeec67549eb68d9dbb812ea14ce3ad40
+%global nobara_eac_base_sha256 633e9e1fa24b1c53f006e31f6edb0728324d7042c05b00967c5c8962d0514909
 %if "%(f="%{_sourcedir}/kernel.spec"; [ -f "$f" ] && sha256sum "$f" | cut -c1-64 || echo %{nobara_eac_base_sha256})" != "%{nobara_eac_base_sha256}"
 %{error:../kernel.spec changed since kernel-eac.spec was generated: run ./update-eac-spec.sh}
 %endif
@@ -87,7 +87,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 201
+%define customver 202
 %endif
 
 Release:%{customver}.lts%{?eactag}.nobara%{?dist}
@@ -1334,6 +1334,15 @@ fi
 %files
 
 %changelog
+* Sat Dec 12 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 6.18.66-202
+- Steam Deck OLED: internal speakers and microphone work again. The handheld
+  patch still swapped the ACP DMIC and BT back-end IDs, and 6.18 stable now
+  has upstream's Galileo quirk (QUIRK_REMAP_DMIC_BT) as well; together they
+  put acp-bt-codec back at id 3, so Valve's topology failed to load ("physical
+  link acp-bt-codec (id 2) not exist"). Drop the swap from the handheld patch
+  and rely on the upstream quirk, as mainline does
+  (steamdeck-edition-packages#10)
+
 * Mon Dec 07 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 6.18.66-201
 - Update xpadneo to v0.11-pre-133 (GE's fork, nobara branch rebased onto
   upstream master c7d0e53), generated with the upstream patch generator
