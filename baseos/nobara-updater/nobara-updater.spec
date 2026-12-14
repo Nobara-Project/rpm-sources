@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       17%{?dist}
+Release:       22%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -111,6 +111,37 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Mon Dec 14 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-22
+- LVM rollback: the recovery entry booted without its initramfs and the
+  kernel panicked instead of merging the snapshot. kernel-install entries end
+  with a blank line, GRUB stops reading an entry there, and the recovery
+  initrd was appended after it. The initrd now replaces the original in
+  place, blank lines are dropped, entries are validated the way GRUB reads
+  them, and saved entries from earlier versions are repaired when recovery
+  is selected (nobara-core-packages#185).
+- LVM: the recovery entry is titled "restore previous system", distinct from
+  the "previous kernel" entry that boots the root without merging.
+- The rollback initramfs' systemd drop-ins are world-readable (0644).
+
+* Sun Dec 13 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-21
+- Replace cuda-cccl-devel with cccl-devel in the update. negativo17 renamed
+  the package without a working Obsoletes, so updates stopped on a file
+  conflict until cuda-cccl-devel was removed by hand. Skipped when no
+  repository offers cccl-devel.
+
+* Sun Dec 13 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-20
+- Fix offline updates rolling back at the finalize step with "No module
+  named 'nobara_updater.update_power'". The battery check module was not
+  copied into the job's isolated engine (nobara-core-packages#183).
+
+* Sun Dec 13 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-18
+- Fix updates failing with "No match for argument: libnvidia-ml.i686" or
+  "conflicting requests" on systems taking the NVIDIA migration. NVIDIA 620
+  merged libnvidia-ml, libnvidia-cfg and libnvidia-gpucomp into
+  nvidia-driver-common, and nvidia-xconfig into nvidia-driver. The migration
+  asked for the old names, which selected the 595 packages and conflicted
+  with the new driver. They now come in as dependencies (rpm-sources#701).
+
 * Thu Dec 10 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-17
 - Show the Plymouth progress screen after a soft reboot into offline mode.
   plymouth-start.service and plymouth-read-write.service stayed active
