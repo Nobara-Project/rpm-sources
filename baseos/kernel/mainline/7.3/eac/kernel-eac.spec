@@ -6,7 +6,7 @@
 %global _sourcedir %(d="%{_sourcedir}"; [ -f "$d/genconfig.py" ] || d="$d/.."; cd "$d" && pwd)
 %global nobara_eac 1
 # Refuse to build from a kernel.spec this file wasn't generated from
-%global nobara_eac_base_sha256 bafe86c6921ce14c0465a0135aba56d648d53dc914ae955bebe99963ae9ad5ff
+%global nobara_eac_base_sha256 09165141df1dddf950946b30c61505013fb7618aaeb7d00e4ecf49635f201491
 %if "%(f="%{_sourcedir}/kernel.spec"; [ -f "$f" ] && sha256sum "$f" | cut -c1-64 || echo %{nobara_eac_base_sha256})" != "%{nobara_eac_base_sha256}"
 %{error:../kernel.spec changed since kernel-eac.spec was generated: run ./update-eac-spec.sh}
 %endif
@@ -74,7 +74,7 @@ Name: kernel
 Summary: The Linux Kernel with Cachyos and Nobara Patches
 
 %define _basekver 7.3
-%define _stablekver 8
+%define _stablekver 9
 %define _PKGBUILD 1
 %define _rcver rc7
 %define _tarkver %{_basekver}.%{_stablekver}
@@ -87,7 +87,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 201
+%define customver 200
 %endif
 
 Release:%{customver}%{?eactag}.nobara%{?dist}
@@ -1284,6 +1284,9 @@ fi
 %files
 
 %changelog
+* Tue Dec 15 2026 LionHeartP <LionHeartP@proton.me> - 7.3.9-200
+- Update to 7.3.9
+
 * Mon Dec 07 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 7.3.8-201
 - Update xpadneo to v0.11-pre-133 (GE's fork, nobara branch rebased onto
   upstream master c7d0e53), generated with the upstream patch generator

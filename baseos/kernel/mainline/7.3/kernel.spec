@@ -61,7 +61,7 @@ Name: kernel
 Summary: The Linux Kernel with Cachyos and Nobara Patches
 
 %define _basekver 7.3
-%define _stablekver 8
+%define _stablekver 9
 %define _PKGBUILD 1
 %define _rcver rc7
 %define _tarkver %{_basekver}.%{_stablekver}
@@ -74,7 +74,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 201
+%define customver 200
 %endif
 
 Release:%{customver}%{?eactag}.nobara%{?dist}
@@ -1271,6 +1271,9 @@ fi
 %files
 
 %changelog
+* Tue Dec 15 2026 LionHeartP <LionHeartP@proton.me> - 7.3.9-200
+- Update to 7.3.9
+
 * Mon Dec 07 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 7.3.8-201
 - Update xpadneo to v0.11-pre-133 (GE's fork, nobara branch rebased onto
   upstream master c7d0e53), generated with the upstream patch generator
