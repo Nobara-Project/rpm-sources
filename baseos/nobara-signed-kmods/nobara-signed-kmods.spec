@@ -54,7 +54,7 @@ print(table.concat(k, " "))}
 %global xone_version          0.5.8.4
 # Same fork commit as baseos/xone (xone_mtnet: both USB dongles on MediaTek's firmware, wake on wireless)
 %global xone_commit           52f122483ad0fe486b9b5418d409d471474c907e
-%global xpad_noone_commit     c3d1610
+%global xpad_noone_commit     f5b82c75932dd99d5041e25b6de2a58d3cd2a076
 %global openrazer_version     3.12.4
 # Terra's dkms-/akmod-hid-tmff2, -hid-fanatecff and -new-lg4ff
 %global tmff2_commit          d890a93105a0aa52028ac49282fa1b579e12566e
@@ -98,7 +98,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        23%{?dist}
+Release:        24%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -107,7 +107,7 @@ ExclusiveArch:  x86_64 aarch64
 Source0:        https://github.com/NVIDIA/open-gpu-kernel-modules/archive/refs/tags/%{nvidia_prod_version}.tar.gz#/open-gpu-kernel-modules-%{nvidia_prod_version}.tar.gz
 Source1:        https://github.com/NVIDIA/open-gpu-kernel-modules/archive/refs/tags/%{nvidia_nf_version}.tar.gz#/open-gpu-kernel-modules-%{nvidia_nf_version}.tar.gz
 Source2:        https://github.com/GloriousEggroll/xone/archive/%{xone_commit}/xone-%{xone_commit}.tar.gz
-Source3:        https://github.com/medusalix/xpad-noone/archive/%{xpad_noone_commit}/xpad-noone-%{xpad_noone_commit}.tar.gz
+Source3:        https://github.com/forkymcforkface/xpad-noone/archive/%{xpad_noone_commit}/xpad-noone-%{xpad_noone_commit}.tar.gz
 Source5:        https://github.com/openrazer/openrazer/releases/download/v%{openrazer_version}/openrazer-%{openrazer_version}.tar.xz
 Source6:        https://github.com/Kimplul/hid-tmff2/archive/%{tmff2_commit}.tar.gz#/hid-tmff2-%{tmff2_commit}.tar.gz
 Source7:        https://github.com/Kimplul/hid-tminit/archive/%{tminit_commit}.tar.gz#/hid-tminit-%{tminit_commit}.tar.gz
@@ -132,10 +132,8 @@ Patch103:       nvidia-prod-0004-fix-dsc-use-VESA-DSC-1.1-RC-parameters-for-Bigs
 # Same patches as nvidia/new-feature/<version>/kmod
 Patch200:       nvidia-nf-0001-nvidia-control-tunneled-PCIe-speed-during-active-epochs.patch
 Patch201:       nvidia-nf-0002-add-CEC-support-via-DP-to-HDMI-dongles.patch
-# Same patches as baseos/xone, baseos/xpad-noone and baseos/openrazer
+# Same patches as baseos/xone and baseos/openrazer
 Patch300:       xone-0002-fix-wired-usb-reset-race-condition.patch
-Patch400:       xpad-noone-8.patch
-Patch401:       xpad-noone-9.patch
 Patch500:       openrazer-device-support.patch
 Patch501:       openrazer-lts-reset-resume.patch
 # Drop rtltool (the SIOCRTLTOOL ioctl): it gives root raw writes to the NIC's
@@ -304,8 +302,6 @@ apply() { %{__patch} -p1 -s --fuzz=2 --no-backup-if-mismatch -f -d "$1" -i "$2";
 for p in %{P:100} %{P:101} %{P:102} %{P:103}; do apply nvidia-prod $p; done
 for p in %{P:200} %{P:201}; do apply nvidia-nf $p; done
 apply xone %{P:300}
-apply xpad-noone %{P:400}
-apply xpad-noone %{P:401}
 apply openrazer %{P:500}
 apply openrazer %{P:501}
 apply r8125 %{P:600}
@@ -385,6 +381,9 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Fri Dec 18 2026 Kev <36553759+forkymcforkface@users.noreply.github.com> - 1-24
+- xpad-noone: switch to forkymcforkface/xpad-noone (f5b82c7) and drop upstreamed patches
+
 * Wed Dec 09 2026 Nobara Project <support@nobaraproject.org> - 1-23
 - xone: fork 52f1224, matching baseos/xone 0.5.8.4-3 (the dongle comes back
   after Wi-Fi is turned off, rpm-sources#690); the module code is unchanged
