@@ -3,20 +3,17 @@
 %global debug_package %{nil}
 %endif
 
-%global short_commit c3d1610
+%global commit f5b82c75932dd99d5041e25b6de2a58d3cd2a076
+%global short_commit %(c=%{commit}; echo ${c:0:7})
 
 Name:     xpad-noone
 Version:  1
-Release:  5%{?dist}
+Release:  6%{?dist}
 Summary:  xpad drivers without support for Xbox Controllers
 License:  GPLv2
-URL:      https://github.com/medusalix/xpad-noone
-Source0:  %{url}/archive/%{short_commit}/%{name}-%{short_commit}.tar.gz
+URL:      https://github.com/forkymcforkface/xpad-noone
+Source0:  %{url}/archive/%{commit}/%{name}-%{short_commit}.tar.gz
 
-# Sync with upstream devices
-Patch0:  https://github.com/medusalix/xpad-noone/pull/8.patch
-# Fix for kernel 6.18
-Patch1:  https://github.com/medusalix/xpad-noone/pull/9.patch
 
 BuildArch:      noarch
 BuildRequires:  systemd-rpm-macros
@@ -36,11 +33,9 @@ xpad drivers without support for Xbox Controllers
 Intended to be used with xone
 
 %prep
-%autosetup -n %{name}-%{short_commit} -N
-%autopatch -p1
+%autosetup -n %{name}-%{commit}
 
 sed -i 's/PACKAGE_VERSION=.*/PACKAGE_VERSION="%{version}"/' dkms.conf
-sed -i 's|M=$PWD|M=$dkms_tree/$PACKAGE_NAME/$PACKAGE_VERSION/build|' dkms.conf
 
 %build
 
@@ -63,6 +58,9 @@ dkms remove -m %{name} -v %{version} --all --rpm_safe_upgrade || :
 %{_usrsrc}/%{name}-%{version}
 
 %changelog
+* Fri Dec 18 2026 Kev <36553759+forkymcforkface@users.noreply.github.com> - 1-6
+- Switch upstream to forkymcforkface/xpad-noone (f5b82c7) and drop upstreamed patches
+
 * Sun Mar 22 2026 LionHeartP <LionHeartP@proton.me> - 1-5
 - Convert to DKMS
 
