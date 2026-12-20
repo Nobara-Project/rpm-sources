@@ -32,8 +32,8 @@
 # installed, and that module requires the exact nvidia-kmod-common version,
 # so an installed kernel left with old modules blocks the driver update.
 %global kernels_mainline %{lua:
-local k = {"7.3.4-200", "7.3.4-201", "7.3.4-202", "7.3.5-200", "7.3.6-200",
-           "7.3.7-200", "7.3.7-201", "7.3.8-200", "7.3.8-201", "7.3.9-200"}
+local k = {"7.3.4-202", "7.3.5-200", "7.3.6-200", "7.3.7-200", "7.3.7-201", 
+           "7.3.8-200", "7.3.8-201", "7.3.9-200", "7.3.10-200"}
 for i, v in ipairs(k) do k[i] = v .. ".eac.nobara" .. rpm.expand("%{?dist}.%{_target_cpu}") end
 print(table.concat(k, " "))}
 %global kernels_lts %{lua:
@@ -98,7 +98,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        25%{?dist}
+Release:        26%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -385,6 +385,9 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Sun Dec 20 2026 LionHeartP <LionHeartP@proton.me> - 1-26
+- Build for kernel-eac 7.3.10-200
+
 * Tue Dec 15 2026 LionHeartP <LionHeartP@proton.me> - 1-25
 - Build for kernel-eac 7.3.9-200
 
