@@ -73,7 +73,7 @@
 
 Name:           mesa
 Summary:        Mesa graphics libraries
-Version:        26.3.2
+Version:        26.3.3
 Release:        1%{?dist}
 License:        MIT AND BSD-3-Clause AND SGI-B-2.0
 URL:            http://www.mesa3d.org
@@ -115,7 +115,8 @@ Patch31:        0001-ir3-avoid-isam-for-SSBO-loads-on-Adreno-X1-85.patch
 # Local: linux-dmabuf v6 no longer sends main_device. Accept surface feedback
 # with a sampling tranche instead, or EGL and Vulkan WSI ignore the feedback
 # and direct scanout breaks (regression with Mesa 26.3.1)
-Patch32:        wayland-dmabuf-v6-feedback-direct-scanout.patch
+Patch32:        https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47375.patch
+Patch33:        https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47376.patch
 
 BuildRequires:  meson >= 1.3.0
 BuildRequires:  gcc
@@ -764,6 +765,10 @@ ln -s libGLX_mesa.so.0 %{buildroot}%{_libdir}/libGLX_system.so.0
 %endif
 
 %changelog
+* Tue Dec 22 2026 LionHeartP <LionHeartP@proton.me> - 26.3.3-1
+- Update to 26.3.3
+- Replace direct scanout patch with MRs #47375 and #47376
+
 * Wed Dec 09 2026 LionHeartP <LionHeartP@proton.me> - 26.3.2-1
 - Update to 26.3.2
 - Disable d3d12 as it's useless for us and the extra ICDs cause issues
