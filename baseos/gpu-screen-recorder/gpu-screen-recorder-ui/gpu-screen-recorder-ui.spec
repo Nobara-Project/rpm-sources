@@ -1,5 +1,5 @@
 Name:           gpu-screen-recorder-ui
-Version:        2.0.1
+Version:        2.0.3
 Release:        1%{dist}
 Summary:        A shadowplay-like screen recorder for Linux. The fastest screen recorder for Linux.
 License:        GPL-3.0-or-later
@@ -78,6 +78,9 @@ rm -rf %{_buildroot}%{_datadir}/gsr-ui/fonts
 %{_mandir}/man1/gsr-ui*.1*
 
 %changelog
+* Fri Dec 11 2026 LionHeartP <LionHeartP@proton.me> - 2.0.3-1
+- Update to 2.0.3
+
 * Tue Dec 01 2026 LionHeartP <LionHeartP@proton.me> - 2.0.1-1
 - Update to 2.0.1
 
