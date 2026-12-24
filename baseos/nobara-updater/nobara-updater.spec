@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       22%{?dist}
+Release:       26%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -99,6 +99,7 @@ done
 %{_unitdir}/nobara-updater-*.service
 %{_unitdir}/system-update.target.wants/nobara-updater-offline.service
 %{_unitdir}/multi-user.target.wants/nobara-updater-confirm.service
+%{_unitdir}/graphical.target.wants/nobara-updater-autologin.service
 %{_unitdir}/dnf5-offline-transaction.service.d/
 %{_unitdir}/dnf5-offline-transaction-cleanup.service.d/
 %{_unitdir}/dnf-system-upgrade.service.d/
@@ -111,6 +112,44 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Sat Dec 19 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-26
+- Add nobara-sync after-update shutdown: shut the computer down instead of
+  restarting when the prepared offline update has finished or failed. The
+  updated system, or the saved one after a failure, starts at the next
+  power-on. It is off by default and applies to one update; DNF App Center
+  offers it as a switch next to Reboot.
+- abandon-recovery now keeps the running system when the saved recovery
+  copy is incomplete or damaged, for example a Btrfs snapshot left without
+  its recovery marker when the disk filled up, or a missing or full LVM
+  snapshot. The installed packages and boot files are still checked first.
+  Such a system was stuck: retry-update, retry-recovery and abandon-recovery
+  all refused. retry-recovery and retry-update now point to
+  abandon-recovery in that case.
+- Boot diagnostics are recorded for abandon-recovery again; they were
+  refused as an unknown phase.
+
+* Thu Dec 17 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-25
+- Automatic login works again after an update's soft reboot. Login managers
+  log in automatically only once per boot, and a soft reboot keeps the boot.
+  greetd and tessel-login: their runfile in /run is removed before the soft
+  reboot. plasma-login-manager: a temporary Relogin=true drop-in covers the
+  first login and nobara-updater-autologin.service removes it afterwards.
+  When /etc/plasmalogin.conf sets Relogin=false itself, the update restarts
+  normally instead.
+
+* Mon Dec 14 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-24
+- After updating Flatpaks, remove runtimes and extensions that no installed
+  app uses any more, for system and user installations. Runtimes installed
+  on purpose are kept. A failed cleanup is logged and does not fail the
+  update.
+
+* Mon Dec 14 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-23
+- Fix Nobara 43 KDE and GNOME systems being refused the upgrade to 44 with
+  "The release identity package nobara-release-identity-kde is not ready".
+  nobara-release 44-8 replaces the edition identity packages with
+  nobara-release-identity-basic through Obsoletes, which the check did not
+  count (rpm-sources#694).
+
 * Mon Dec 14 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-22
 - LVM rollback: the recovery entry booted without its initramfs and the
   kernel panicked instead of merging the snapshot. kernel-install entries end
