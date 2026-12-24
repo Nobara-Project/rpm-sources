@@ -32,8 +32,8 @@
 # installed, and that module requires the exact nvidia-kmod-common version,
 # so an installed kernel left with old modules blocks the driver update.
 %global kernels_mainline %{lua:
-local k = {"7.3.4-200", "7.3.4-201", "7.3.4-202", "7.3.5-200", "7.3.6-200",
-           "7.3.7-200", "7.3.7-201", "7.3.8-200", "7.3.8-201"}
+local k = {"7.3.4-202", "7.3.5-200", "7.3.6-200", "7.3.7-200", "7.3.7-201", 
+           "7.3.8-200", "7.3.8-201", "7.3.9-200", "7.3.10-200"}
 for i, v in ipairs(k) do k[i] = v .. ".eac.nobara" .. rpm.expand("%{?dist}.%{_target_cpu}") end
 print(table.concat(k, " "))}
 %global kernels_lts %{lua:
@@ -53,7 +53,7 @@ print(table.concat(k, " "))}
 %global nvidia_epoch          3
 %global xone_version          0.5.8.4
 # Same fork commit as baseos/xone (xone_mtnet: both USB dongles on MediaTek's firmware, wake on wireless)
-%global xone_commit           52f122483ad0fe486b9b5418d409d471474c907e
+%global xone_commit           61cf6d1f010d559b6135ef2c29943b257bdbe257
 %global xpad_noone_commit     c3d1610
 %global openrazer_version     3.12.4
 # Terra's dkms-/akmod-hid-tmff2, -hid-fanatecff and -new-lg4ff
@@ -98,7 +98,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        23%{?dist}
+Release:        26%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -201,7 +201,7 @@ local modules = {
             "Conflicts:      kmod-nvidia-prod-signed-KVER\n" },
   { name = "xone", dir = "xone", version = rpm.expand("%{xone_version}"),
     summary = "xone (Xbox One and Series X|S accessories) kernel modules",
-    extra = "Requires:       xone >= %{xone_version}-3\n" },
+    extra = "Requires:       xone >= %{xone_version}-4\n" },
   { name = "xpad-noone", dir = "xpad-noone", version = "1",
     summary = "xpad-noone (Xbox 360 controller) kernel module",
     extra = "Requires:       xpad-noone\n" },
@@ -385,6 +385,17 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Sun Dec 20 2026 LionHeartP <LionHeartP@proton.me> - 1-26
+- Build for kernel-eac 7.3.10-200
+
+* Tue Dec 15 2026 LionHeartP <LionHeartP@proton.me> - 1-25
+- Build for kernel-eac 7.3.9-200
+
+* Wed Dec 09 2026 Nobara Project <support@nobaraproject.org> - 1-24
+- xone: fork 61cf6d1, matching baseos/xone 0.5.8.4-4 (the setup script no longer
+  runs twice at once when the dongle is plugged in with Wi-Fi off); the
+  module code is unchanged; kmod-xone-signed requires xone >= 0.5.8.4-4
+
 * Wed Dec 09 2026 Nobara Project <support@nobaraproject.org> - 1-23
 - xone: fork 52f1224, matching baseos/xone 0.5.8.4-3 (the dongle comes back
   after Wi-Fi is turned off, rpm-sources#690); the module code is unchanged
