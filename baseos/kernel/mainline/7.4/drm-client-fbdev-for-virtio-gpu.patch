@@ -1,0 +1,25 @@
+From: Nobara Project <support@nobaraproject.org>
+Subject: [PATCH] drm/client: set up the fbdev client for virtio_gpu again
+
+CachyOS's handheld patch skips the fbdev client for virtio_gpu. Without a
+client nothing probes virtio_gpu's connectors, which stay "unknown" with no
+modes, and Plymouth, which takes the connector state as it is, finds no
+output: virtual machines with virtio graphics have no boot splash (and no
+text console) once virtio_gpu replaces SimpleDRM. Undo that hunk.
+
+---
+ drivers/gpu/drm/clients/drm_client_setup.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/clients/drm_client_setup.c b/drivers/gpu/drm/clients/drm_client_setup.c
+--- a/drivers/gpu/drm/clients/drm_client_setup.c
++++ b/drivers/gpu/drm/clients/drm_client_setup.c
+@@ -40,7 +40,7 @@ void drm_client_setup(struct drm_device *dev, const struct drm_format_info *form
+ 	}
+ 
+ #ifdef CONFIG_DRM_FBDEV_EMULATION
+-	if (strcmp(dev->driver->name, "virtio_gpu") && !strcmp(drm_client_default, "fbdev")) {
++	if (!strcmp(drm_client_default, "fbdev")) {
+ 		int ret;
+ 
+ 		ret = drm_fbdev_client_setup(dev, format);
