@@ -1,5 +1,5 @@
 Name:       wireplumber
-Version:    0.5.19
+Version:    0.5.21
 Release:    1%{?dist}
 Summary:    A modular session/policy manager for PipeWire
 
@@ -134,6 +134,9 @@ fi
 %{_datadir}/doc/wireplumber/
 
 %changelog
+* Thu Dec 10 2026 LionHeartP <LionHeartP@proton.me> - 0.5.21-1
+- wireplumber 0.5.19
+
 * Wed Nov 04 2026 LionHeartP <LionHeartP@proton.me> - 0.5.19-1
 - wireplumber 0.5.19
 
