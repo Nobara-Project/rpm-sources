@@ -6,7 +6,7 @@
 %global _sourcedir %(d="%{_sourcedir}"; [ -f "$d/genconfig.py" ] || d="$d/.."; cd "$d" && pwd)
 %global nobara_eac 1
 # Refuse to build from a kernel.spec this file wasn't generated from
-%global nobara_eac_base_sha256 047ee6af7a1ada482cebe2968fa91dd65df2b45f1264ecdcfdcd94c9f8c1d468
+%global nobara_eac_base_sha256 29b69ff8eb9b3904793f63d405a3e45bc8e2c0e14ee4ce5677dd5d54b5fef096
 %if "%(f="%{_sourcedir}/kernel.spec"; [ -f "$f" ] && sha256sum "$f" | cut -c1-64 || echo %{nobara_eac_base_sha256})" != "%{nobara_eac_base_sha256}"
 %{error:../kernel.spec changed since kernel-eac.spec was generated: run ./update-eac-spec.sh}
 %endif
@@ -75,7 +75,7 @@ Summary: The Linux Kernel with Cachyos and Nobara Patches
 
 %define _basekver 7.4
 %define _stablekver 0
-%define _PKGBUILD 4
+%define _PKGBUILD 5
 %define _rcver rc7
 %define _tarkver %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
@@ -87,7 +87,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 201
+%define customver 202
 %endif
 
 Release:%{customver}%{?eactag}.nobara%{?dist}
@@ -1281,7 +1281,7 @@ fi
 %files
 
 %changelog
-* Sat Dec 26 2026 LionHeartP <LionHeartP@proton.me> - 7.4.0-201
+* Sat Dec 26 2026 LionHeartP <LionHeartP@proton.me> - 7.4.0-202
 - Update to new PKGBUILD
 - Adjust the Source URL to avoid being rate limited when fetching source 
 

@@ -62,7 +62,7 @@ Summary: The Linux Kernel with Cachyos and Nobara Patches
 
 %define _basekver 7.4
 %define _stablekver 0
-%define _PKGBUILD 4
+%define _PKGBUILD 5
 %define _rcver rc7
 %define _tarkver %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
@@ -74,7 +74,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 201
+%define customver 202
 %endif
 
 Release:%{customver}%{?eactag}.nobara%{?dist}
@@ -1268,7 +1268,7 @@ fi
 %files
 
 %changelog
-* Sat Dec 26 2026 LionHeartP <LionHeartP@proton.me> - 7.4.0-201
+* Sat Dec 26 2026 LionHeartP <LionHeartP@proton.me> - 7.4.0-202
 - Update to new PKGBUILD
 - Adjust the Source URL to avoid being rate limited when fetching source 
 
