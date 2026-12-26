@@ -6,7 +6,7 @@
 %global _sourcedir %(d="%{_sourcedir}"; [ -f "$d/genconfig.py" ] || d="$d/.."; cd "$d" && pwd)
 %global nobara_eac 1
 # Refuse to build from a kernel.spec this file wasn't generated from
-%global nobara_eac_base_sha256 4e98170acf9b019b885cc55aba977aab47e3bdce8788109c6139f17ccff6178f
+%global nobara_eac_base_sha256 17ab3a55b1cb6a382f661009b4f0c5f5dd450b7c6b92630d7f195f2f2e049a2f
 %if "%(f="%{_sourcedir}/kernel.spec"; [ -f "$f" ] && sha256sum "$f" | cut -c1-64 || echo %{nobara_eac_base_sha256})" != "%{nobara_eac_base_sha256}"
 %{error:../kernel.spec changed since kernel-eac.spec was generated: run ./update-eac-spec.sh}
 %endif
@@ -75,7 +75,7 @@ Summary: The Linux Kernel with Cachyos and Nobara Patches
 
 %define _basekver 7.4
 %define _stablekver 0
-%define _PKGBUILD 3
+%define _PKGBUILD 4
 %define _rcver rc7
 %define _tarkver %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
@@ -87,7 +87,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 200
+%define customver 201
 %endif
 
 Release:%{customver}%{?eactag}.nobara%{?dist}
@@ -104,7 +104,7 @@ License: GPLv2 and Redistributable, no modifications permitted
 Group: System Environment/Kernel
 Vendor: The Linux Community and CachyOS maintainer(s)
 URL: https://github.com/CachyOS/linux
-Source0: %{url}/archive/refs/tags/cachyos-%{_tarkver}-%{_PKGBUILD}.tar.gz
+Source0: %{url}/releases/download/cachyos-%{_tarkver}-%{_PKGBUILD}/cachyos-%{_tarkver}-%{_PKGBUILD}.tar.gz
 
 %define config_commit 838abbd427a0d31d5c3ee7da935800ea245e63db
 
@@ -143,9 +143,6 @@ Patch3: linux-surface.patch
 Patch4: ROG-ALLY-NCT6775-PLATFORM.patch
 # Logitech wheel
 Patch5: ps-logitech-wheel.patch
-# fixes framerate control in gamescope
-# Needs rebase and unsure if still needed in 2027
-#Patch6: valve-gamescope-framerate-control-fixups.patch
 
 # temporary patches
 # Allow to set custom USB pollrate for specific devices like so:
@@ -153,15 +150,15 @@ Patch5: ps-logitech-wheel.patch
 # useful for setting polling rate of wired PS4/PS5 controller to 1000Hz
 # https://github.com/KarsMulder/Linux-Pollrate-Patch
 # https://gitlab.com/GloriousEggroll/nobara-images/-/issues/64
-Patch7: 0001-Allow-to-set-custom-USB-pollrate-for-specific-device.patch
+Patch6: 0001-Allow-to-set-custom-USB-pollrate-for-specific-device.patch
 # Add xpadneo as patch instead of using dkms module
-Patch8: xpadneo-kernel-integration.patch
+Patch7: xpadneo-kernel-integration.patch
 
 # AMD vfio passthrough
-Patch9: vfio-amd-passthrough.patch
+Patch8: vfio-amd-passthrough.patch
 
 # AMDGPU GFX10 fix sleep/suspend
-Patch10: drm-amdgpu-restore-csib-submission-on-gfx10-dgpus.patch
+Patch9: drm-amdgpu-restore-csib-submission-on-gfx10-dgpus.patch
 
 # ASUS I226-V rev 06 (8086:125c, subsystem 1043:8867) PCIe detach workaround.
 # Seen locally on X870-A with NIC firmware 2023:889d and kernel 7.2.4:
@@ -176,14 +173,14 @@ Patch10: drm-amdgpu-restore-csib-submission-on-gfx10-dgpus.patch
 # https://lists.openwall.net/netdev/2025/09/01/324
 # https://lists.openwall.net/netdev/2025/09/05/17
 # https://www.spinics.net/lists/netdev/msg1121863.html
-Patch11: igc-disable-aspm-l1-asus-i226-v.patch
+Patch10: igc-disable-aspm-l1-asus-i226-v.patch
 
 # hws capture driver. First the upstream fixes 7.3.1 lacks; drop that patch once
 # the base kernel has them [DROPPED]. Then the rest of the cards the vendor drivers cover:
 # ACASIS's AHD cards and 8888:8521, then the 4K family, audio and the copy path.
 # Not yet run on these cards.
-Patch12: hws-add-ahd-and-8521.patch
-Patch13: hws-uhd-audio-copy-path.patch
+Patch11: hws-add-ahd-and-8521.patch
+Patch12: hws-uhd-audio-copy-path.patch
 
 # aarch64 patches
 Patch21: 0001-arm64-mm-Handle-alignment-faults.patch
@@ -527,7 +524,7 @@ analysing the logical and timing behavior of Linux.
 %endif
 
 %prep
-%setup -q -n linux-cachyos-%{_tarkver}-%{_PKGBUILD}
+%setup -q -n cachyos-%{_tarkver}-%{_PKGBUILD}
 
 # BORE patch [TEST WITHOUT BORE FOR NOW SINCE EEVDF+POC MIGHT BE ENOUGH]
 # patch -p1 -i %{PATCH1}
@@ -538,14 +535,13 @@ patch -p1 -i %{PATCH15}
 patch -p1 -i %{PATCH3}
 patch -p1 -i %{PATCH4}
 patch -p1 -i %{PATCH5}
-#patch -p1 -i %%{PATCH6}
+patch -p1 -i %{PATCH6}
 patch -p1 -i %{PATCH7}
 patch -p1 -i %{PATCH8}
 patch -p1 -i %{PATCH9}
 patch -p1 -i %{PATCH10}
 patch -p1 -i %{PATCH11}
 patch -p1 -i %{PATCH12}
-patch -p1 -i %{PATCH13}
 
 # Apply aarch64 patches
 %ifarch aarch64
@@ -1285,6 +1281,10 @@ fi
 %files
 
 %changelog
+* Sat Dec 26 2026 LionHeartP <LionHeartP@proton.me> - 7.4.0-201
+- Update to new PKGBUILD
+- Adjust the Source URL to avoid being rate limited when fetching source 
+
 * Thu Dec 24 2026 LionHeartP <LionHeartP@proton.me> - 7.4.0-200
 - Update to 7.4.0
 
