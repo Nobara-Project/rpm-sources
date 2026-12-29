@@ -74,7 +74,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 201
+%define customver 202
 %endif
 
 Release:%{customver}.lts%{?eactag}.nobara%{?dist}
@@ -1321,6 +1321,15 @@ fi
 %files
 
 %changelog
+* Sat Dec 12 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 6.18.66-202
+- Steam Deck OLED: internal speakers and microphone work again. The handheld
+  patch still swapped the ACP DMIC and BT back-end IDs, and 6.18 stable now
+  has upstream's Galileo quirk (QUIRK_REMAP_DMIC_BT) as well; together they
+  put acp-bt-codec back at id 3, so Valve's topology failed to load ("physical
+  link acp-bt-codec (id 2) not exist"). Drop the swap from the handheld patch
+  and rely on the upstream quirk, as mainline does
+  (steamdeck-edition-packages#10)
+
 * Mon Dec 07 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 6.18.66-201
 - Update xpadneo to v0.11-pre-133 (GE's fork, nobara branch rebased onto
   upstream master c7d0e53), generated with the upstream patch generator

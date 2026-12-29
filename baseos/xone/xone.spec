@@ -2,13 +2,13 @@
 %global debug_package %{nil}
 %global dkms_source_dir %{_usrsrc}/%{name}-%{version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit 52f122483ad0fe486b9b5418d409d471474c907e
+%global commit 61cf6d1f010d559b6135ef2c29943b257bdbe257
 
 Name:     xone
 # A new version (not just a release) for every source change: DKMS keys builds on
 # the version, so the same version over different source is never rebuilt
 Version:  0.5.8.4
-Release:  3%{?dist}
+Release:  4%{?dist}
 Summary:  Linux kernel driver for Xbox One and Xbox Series X|S accessories
 License:  GPLv2
 URL:      https://github.com/GloriousEggroll/xone
@@ -32,6 +32,8 @@ Requires:       gcc, make, kernel-devel
 Requires:       xpad-noone
 # xone-mtnet-setup puts the dongle's interface into monitor mode with iw
 Requires:       iw
+# xone-mtnet-setup serializes its runs with flock
+Requires:       util-linux-core
 # The dongles (045e:02e6, 045e:02fe) run on mt76x2u, which fails to probe
 # without MediaTek's mt7662 firmware; linux-firmware doesn't pull it in
 Requires:       mt7xxx-firmware
@@ -107,6 +109,11 @@ dkms remove -m %{name} -v %{version} --all --rpm_safe_upgrade || :
 %{_libexecdir}/xone-mtnet-setup
 
 %changelog
+* Wed Dec 09 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.5.8.4-4
+- xone-mtnet-setup: a dongle plugged in while Wi-Fi is off ran the setup
+  twice at once, and the runs undid each other's steps ("can't set channel
+  153"); they now take turns and skip what's already done (rpm-sources#679)
+
 * Wed Dec 09 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.5.8.4-3
 - xone_mtnet: bring the dongle back when Wi-Fi is turned off (NetworkManager,
   rfkill, or systemd-rfkill at boot): its own radio is unblocked and the

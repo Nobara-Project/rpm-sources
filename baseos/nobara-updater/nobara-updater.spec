@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       14%{?dist}
+Release:       26%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -99,16 +99,119 @@ done
 %{_unitdir}/nobara-updater-*.service
 %{_unitdir}/system-update.target.wants/nobara-updater-offline.service
 %{_unitdir}/multi-user.target.wants/nobara-updater-confirm.service
+%{_unitdir}/graphical.target.wants/nobara-updater-autologin.service
 %{_unitdir}/dnf5-offline-transaction.service.d/
 %{_unitdir}/dnf5-offline-transaction-cleanup.service.d/
 %{_unitdir}/dnf-system-upgrade.service.d/
 %{_unitdir}/dnf-system-upgrade-cleanup.service.d/
 %{_unitdir}/packagekit-offline-update.service.d/
+%{_unitdir}/plymouth-start.service.d/
+%{_unitdir}/plymouth-read-write.service.d/
 
 %clean
 rm -rf %{buildroot}
 
 %changelog
+* Sat Dec 19 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-26
+- Add nobara-sync after-update shutdown: shut the computer down instead of
+  restarting when the prepared offline update has finished or failed. The
+  updated system, or the saved one after a failure, starts at the next
+  power-on. It is off by default and applies to one update; DNF App Center
+  offers it as a switch next to Reboot.
+- abandon-recovery now keeps the running system when the saved recovery
+  copy is incomplete or damaged, for example a Btrfs snapshot left without
+  its recovery marker when the disk filled up, or a missing or full LVM
+  snapshot. The installed packages and boot files are still checked first.
+  Such a system was stuck: retry-update, retry-recovery and abandon-recovery
+  all refused. retry-recovery and retry-update now point to
+  abandon-recovery in that case.
+- Boot diagnostics are recorded for abandon-recovery again; they were
+  refused as an unknown phase.
+
+* Thu Dec 17 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-25
+- Automatic login works again after an update's soft reboot. Login managers
+  log in automatically only once per boot, and a soft reboot keeps the boot.
+  greetd and tessel-login: their runfile in /run is removed before the soft
+  reboot. plasma-login-manager: a temporary Relogin=true drop-in covers the
+  first login and nobara-updater-autologin.service removes it afterwards.
+  When /etc/plasmalogin.conf sets Relogin=false itself, the update restarts
+  normally instead.
+
+* Mon Dec 14 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-24
+- After updating Flatpaks, remove runtimes and extensions that no installed
+  app uses any more, for system and user installations. Runtimes installed
+  on purpose are kept. A failed cleanup is logged and does not fail the
+  update.
+
+* Mon Dec 14 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-23
+- Fix Nobara 43 KDE and GNOME systems being refused the upgrade to 44 with
+  "The release identity package nobara-release-identity-kde is not ready".
+  nobara-release 44-8 replaces the edition identity packages with
+  nobara-release-identity-basic through Obsoletes, which the check did not
+  count (rpm-sources#694).
+
+* Mon Dec 14 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-22
+- LVM rollback: the recovery entry booted without its initramfs and the
+  kernel panicked instead of merging the snapshot. kernel-install entries end
+  with a blank line, GRUB stops reading an entry there, and the recovery
+  initrd was appended after it. The initrd now replaces the original in
+  place, blank lines are dropped, entries are validated the way GRUB reads
+  them, and saved entries from earlier versions are repaired when recovery
+  is selected (nobara-core-packages#185).
+- LVM: the recovery entry is titled "restore previous system", distinct from
+  the "previous kernel" entry that boots the root without merging.
+- The rollback initramfs' systemd drop-ins are world-readable (0644).
+
+* Sun Dec 13 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-21
+- Replace cuda-cccl-devel with cccl-devel in the update. negativo17 renamed
+  the package without a working Obsoletes, so updates stopped on a file
+  conflict until cuda-cccl-devel was removed by hand. Skipped when no
+  repository offers cccl-devel.
+
+* Sun Dec 13 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-20
+- Fix offline updates rolling back at the finalize step with "No module
+  named 'nobara_updater.update_power'". The battery check module was not
+  copied into the job's isolated engine (nobara-core-packages#183).
+
+* Sun Dec 13 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-18
+- Fix updates failing with "No match for argument: libnvidia-ml.i686" or
+  "conflicting requests" on systems taking the NVIDIA migration. NVIDIA 620
+  merged libnvidia-ml, libnvidia-cfg and libnvidia-gpucomp into
+  nvidia-driver-common, and nvidia-xconfig into nvidia-driver. The migration
+  asked for the old names, which selected the 595 packages and conflicted
+  with the new driver. They now come in as dependencies (rpm-sources#701).
+
+* Thu Dec 10 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-17
+- Show the Plymouth progress screen after a soft reboot into offline mode.
+  plymouth-start.service and plymouth-read-write.service stayed active
+  across soft reboots, so the splash was never started again and offline
+  mode showed console text. A drop-in resets them on every soft reboot.
+- Do not start an offline installation on a discharging battery below 20%
+  (min_battery_percent in /etc/nobara-updater/offline.json, 0 disables).
+  Offline mode keeps the prepared update, returns to the desktop without
+  changing anything and shows a notification; nobara-sync reboot refuses to
+  restart while the battery is low.
+
+* Thu Dec 10 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-16
+- Rebuild: 2.0.2-15 was built from an older source tarball without the
+  soft reboot changes.
+
+* Thu Dec 10 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-15
+- Soft reboots: Restart in DNF App Center and nobara-sync reboot enter offline
+  mode with systemctl soft-reboot, without firmware, boot loader or kernel
+  startup. A successful update returns the same way when the running kernel
+  and its modules are unchanged; a new kernel, kernel drivers, microcode, a
+  release upgrade or fixups still restart fully, and so does recovery. The
+  trial boot is used up before a soft return, so a real restart before
+  confirmation boots the saved system. soft_reboot: false in
+  /etc/nobara-updater/offline.json restores full restarts.
+- Leave offline mode after a failure before any package changed (mismatched
+  downloads, packages changed since preparation, a failed snapshot). Offline
+  mode previously stayed on screen until a forced restart.
+- nobara-sync shows the notices from updates.nobaraproject.org/updates.txt
+  again before updating.
+- Remove xwaylandvideobridge, no longer used or shipped.
+
 * Wed Dec 09 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-14
 - Kernel retention honors an installonly_limit set in DNF's configuration for
   standard kernels, and runs once per confirmed update instead of on every
