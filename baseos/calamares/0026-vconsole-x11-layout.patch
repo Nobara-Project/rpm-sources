@@ -1,0 +1,232 @@
+diff --git a/src/modules/keyboard/SetKeyboardLayoutJob.cpp b/src/modules/keyboard/SetKeyboardLayoutJob.cpp
+index 81eba13..0d60d7c 100644
+--- a/src/modules/keyboard/SetKeyboardLayoutJob.cpp
++++ b/src/modules/keyboard/SetKeyboardLayoutJob.cpp
+@@ -37,8 +37,82 @@ removeEmpty( QStringList&& list )
+     list.removeAll( QString() );
+     return list;
+ }
++
++/** @brief The XKB variants, one for each layout: "us,fr" goes with ",bepo".
++ *
++ * An empty variant keeps its place, or the next one would belong to the
++ * wrong layout. Nothing at all if no layout has a variant.
++ */
++QString
++xkbVariants( const AdditionalLayoutInfo& additional, const QString& variant )
++{
++    if ( additional.additionalLayout.isEmpty() )
++    {
++        return variant;
++    }
++    if ( additional.additionalVariant.isEmpty() && variant.isEmpty() )
++    {
++        return QString();
++    }
++    return additional.additionalVariant + ',' + variant;
++}
+ }  // namespace
+ 
++/** @brief The lines of vconsole.conf with the chosen console keymap and layout
++ *
++ * systemd-localed (and with it the desktop), and Plymouth's password prompt
++ * take the layout from the XKB* lines here, before 00-keyboard.conf. The
++ * image's vconsole.conf may have XKBLAYOUT=us, so all of them are replaced.
++ */
++STATICTEST QStringList
++vconsoleLines( const QStringList& existingLines,
++               const QString& keymap,
++               const QString& model,
++               const QString& layout,
++               const QString& variant,
++               const AdditionalLayoutInfo& additional )
++{
++    QStringList lines;
++    bool found = false;
++    for ( const QString& existingLine : existingLines )
++    {
++        const QString line = existingLine.trimmed();
++        if ( line.startsWith( "KEYMAP=" ) )
++        {
++            if ( !found )
++            {
++                lines << "KEYMAP=" + keymap;
++            }
++            found = true;
++        }
++        else if ( !line.startsWith( "XKBLAYOUT=" ) && !line.startsWith( "XKBMODEL=" )
++                  && !line.startsWith( "XKBVARIANT=" ) && !line.startsWith( "XKBOPTIONS=" ) )
++        {
++            lines << existingLine;
++        }
++    }
++    if ( !found )
++    {
++        lines << "KEYMAP=" + keymap;
++    }
++
++    const auto add = [ &lines ]( const char* key, const QString& value )
++    {
++        if ( !value.isEmpty() )
++        {
++            lines << QString( "%1=\"%2\"" ).arg( key, value );
++        }
++    };
++    if ( !layout.isEmpty() )
++    {
++        add( "XKBLAYOUT", removeEmpty( { additional.additionalLayout, layout } ).join( "," ) );
++        add( "XKBMODEL", model );
++        add( "XKBVARIANT", xkbVariants( additional, variant ) );
++        add( "XKBOPTIONS", additional.additionalLayout.isEmpty() ? QString() : additional.groupSwitcher );
++    }
++    return lines;
++}
++
+ SetKeyboardLayoutJob::SetKeyboardLayoutJob( const QString& model,
+                                             const QString& layout,
+                                             const QString& variant,
+@@ -225,30 +299,18 @@ SetKeyboardLayoutJob::writeVConsoleData( const QString& vconsoleConfPath, const
+         }
+     }
+ 
+-    // Write out the existing lines and replace the KEYMAP= line
++    // Write out the existing lines and replace the keymap and layout lines
+     if ( !file.open( QIODevice::WriteOnly | QIODevice::Text ) )
+     {
+         cError() << "Could not open" << file.fileName() << "for writing.";
+         return false;
+     }
+     QTextStream stream( &file );
+-    bool found = false;
+-    for ( const QString& existingLine : std::as_const( existingLines ) )
+-    {
+-        if ( existingLine.trimmed().startsWith( "KEYMAP=" ) )
+-        {
+-            stream << "KEYMAP=" << keymap << '\n';
+-            found = true;
+-        }
+-        else
+-        {
+-            stream << existingLine << '\n';
+-        }
+-    }
+-    // Add a KEYMAP= line if there wasn't any
+-    if ( !found )
++    const QStringList lines
++        = vconsoleLines( existingLines, keymap, m_model, m_layout, m_variant, m_additionalLayoutInfo );
++    for ( const QString& line : lines )
+     {
+-        stream << "KEYMAP=" << keymap << '\n';
++        stream << line << '\n';
+     }
+     stream.flush();
+     file.close();
+@@ -280,9 +342,9 @@ SetKeyboardLayoutJob::writeX11Data( const QString& keyboardConfPath ) const
+ 
+ 
+     const QStringList layouts = removeEmpty( { m_additionalLayoutInfo.additionalLayout, m_layout } );
+-    const QStringList variants = removeEmpty( { m_additionalLayoutInfo.additionalVariant, m_variant } );
++    const QString variants = xkbVariants( m_additionalLayoutInfo, m_variant );
+     stream << "        Option \"XkbLayout\" \"" << layouts.join( "," ) << "\"\n";
+-    stream << "        Option \"XkbVariant\" \"" << variants.join( "," ) << "\"\n";
++    stream << "        Option \"XkbVariant\" \"" << variants << "\"\n";
+     if ( !m_additionalLayoutInfo.additionalLayout.isEmpty() )
+     {
+         stream << "        Option \"XkbOptions\" \"" << m_additionalLayoutInfo.groupSwitcher << "\"\n";
+@@ -294,7 +356,7 @@ SetKeyboardLayoutJob::writeX11Data( const QString& keyboardConfPath ) const
+     file.close();
+ 
+     cDebug() << Logger::SubEntry << "Written XkbLayout" << layouts.join( "," ) << "; XkbModel" << m_model
+-             << "; XkbVariant" << variants.join( "," ) << "to X.org file" << keyboardConfPath << stream.status();
++             << "; XkbVariant" << variants << "to X.org file" << keyboardConfPath << stream.status();
+ 
+     return ( stream.status() == QTextStream::Ok );
+ }
+@@ -314,13 +376,13 @@ SetKeyboardLayoutJob::writeDefaultKeyboardData( const QString& defaultKeyboardPa
+     QTextStream stream( &file );
+ 
+     const QStringList layouts = removeEmpty( { m_additionalLayoutInfo.additionalLayout, m_layout } );
+-    const QStringList variants = removeEmpty( { m_additionalLayoutInfo.additionalVariant, m_variant } );
++    const QString variants = xkbVariants( m_additionalLayoutInfo, m_variant );
+     stream << "# KEYBOARD CONFIGURATION FILE\n\n"
+               "# Consult the keyboard(5) manual page.\n\n";
+ 
+     stream << "XKBMODEL=\"" << m_model << "\"\n";
+     stream << "XKBLAYOUT=\"" << layouts.join( "," ) << "\"\n";
+-    stream << "XKBVARIANT=\"" << variants.join( "," ) << "\"\n";
++    stream << "XKBVARIANT=\"" << variants << "\"\n";
+     if ( !m_additionalLayoutInfo.additionalLayout.isEmpty() )
+     {
+         stream << "XKBOPTIONS=\"" << m_additionalLayoutInfo.groupSwitcher << "\"\n";
+@@ -331,7 +393,7 @@ SetKeyboardLayoutJob::writeDefaultKeyboardData( const QString& defaultKeyboardPa
+     file.close();
+ 
+     cDebug() << Logger::SubEntry << "Written XKBMODEL" << m_model << "; XKBLAYOUT" << layouts.join( "," )
+-             << "; XKBVARIANT" << variants.join( "," ) << "to /etc/default/keyboard file" << defaultKeyboardPath
++             << "; XKBVARIANT" << variants << "to /etc/default/keyboard file" << defaultKeyboardPath
+              << stream.status();
+ 
+     return ( stream.status() == QTextStream::Ok );
+diff --git a/src/modules/keyboard/Tests.cpp b/src/modules/keyboard/Tests.cpp
+index 2cdb589..a010b5a 100644
+--- a/src/modules/keyboard/Tests.cpp
++++ b/src/modules/keyboard/Tests.cpp
+@@ -6,12 +6,20 @@
+  *   Calamares is Free Software: see the License-Identifier above.
+  *
+  */
++#include "AdditionalLayoutInfo.h"
++
+ #include "utils/Logger.h"
+ 
+ #include <QtTest/QtTest>
+ 
+ // Internals of SetKeyboardLayoutJob.cpp
+ extern QString findLegacyKeymap( const QString& layout, const QString& model, const QString& variant );
++extern QStringList vconsoleLines( const QStringList& existingLines,
++                                  const QString& keymap,
++                                  const QString& model,
++                                  const QString& layout,
++                                  const QString& variant,
++                                  const AdditionalLayoutInfo& additional );
+ 
+ class KeyboardLayoutTests : public QObject
+ {
+@@ -25,6 +33,7 @@ private Q_SLOTS:
+ 
+     void testSimpleLayoutLookup_data();
+     void testSimpleLayoutLookup();
++    void testVConsoleLines();
+ };
+ 
+ void
+@@ -60,6 +69,29 @@ KeyboardLayoutTests::testSimpleLayoutLookup()
+     QCOMPARE( findLegacyKeymap( layout, model, variant ), vconsole );
+ }
+ 
++void
++KeyboardLayoutTests::testVConsoleLines()
++{
++    // The layout of the image does not survive, other settings do
++    const QStringList image { "KEYMAP=\"us\"", "FONT=\"eurlatgr\"", "XKBLAYOUT=\"us\"", "XKBVARIANT=intl", " XKBOPTIONS=x" };
++    QCOMPARE( vconsoleLines( image, "fr", "pc105", "fr", QString(), {} ),
++              QStringList( { "KEYMAP=fr", "FONT=\"eurlatgr\"", "XKBLAYOUT=\"fr\"", "XKBMODEL=\"pc105\"" } ) );
++    QCOMPARE( vconsoleLines( {}, "fr-bepo", QString(), "fr", "bepo", {} ),
++              QStringList( { "KEYMAP=fr-bepo", "XKBLAYOUT=\"fr\"", "XKBVARIANT=\"bepo\"" } ) );
++
++    // With a second layout, each variant belongs to its own layout
++    AdditionalLayoutInfo us;
++    us.additionalLayout = "us";
++    us.groupSwitcher = "grp:alt_shift_toggle";
++    QCOMPARE( vconsoleLines( {}, "ru", QString(), "ru", "phonetic", us ),
++              QStringList( { "KEYMAP=ru",
++                             "XKBLAYOUT=\"us,ru\"",
++                             "XKBVARIANT=\",phonetic\"",
++                             "XKBOPTIONS=\"grp:alt_shift_toggle\"" } ) );
++    QCOMPARE( vconsoleLines( {}, "ru", QString(), "ru", QString(), us ),
++              QStringList( { "KEYMAP=ru", "XKBLAYOUT=\"us,ru\"", "XKBOPTIONS=\"grp:alt_shift_toggle\"" } ) );
++}
++
+ 
+ QTEST_GUILESS_MAIN( KeyboardLayoutTests )
+ 

@@ -1,6 +1,6 @@
 Name:           calamares
 Version:        3.3.14
-Release:        151%{?dist}
+Release:        152%{?dist}
 Summary:        Installer from a live CD/DVD/USB to disk
 
 License:        GPL-3.0-or-later
@@ -91,6 +91,9 @@ Patch1028:       0024-tessel-look.patch
 # Boot installed systems with "quiet rhgb", as Anaconda does: without rhgb
 # (or splash) Plymouth shows only text, never the boot splash
 Patch1029:       0025-boot-splash-kernel-param.patch
+# Write the chosen keyboard layout to vconsole.conf too: systemd-localed (and
+# with it the desktop) reads it there first, and the image's says "us"
+Patch1030:       0026-vconsole-x11-layout.patch
 #Patch1007:       fixup_branding.patch
 
 # Fedora-specific changes
@@ -322,6 +325,7 @@ cd ../../
 %patch 1027 -p1
 %patch 1028 -p1
 %patch 1029 -p1
+%patch 1030 -p1
 
 
 
@@ -520,6 +524,13 @@ EOF
 
 
 %changelog
+* Tue Dec 15 2026 Nobara Project <support@nobaraproject.org> - 3.3.14-152
+- keyboard: write the chosen layout to vconsole.conf (XKBLAYOUT, XKBMODEL,
+  XKBVARIANT, XKBOPTIONS), not only the console keymap: the live image's
+  XKBLAYOUT=us stayed there and won, so the desktop could start with an
+  English layout (tessel-desktop issue 90)
+- keyboard: with two layouts, keep a variant with its own layout
+
 * Thu Dec 03 2026 Nobara Project <support@nobaraproject.org> - 3.3.14-151
 - Branding: the installer calls the system "Nobara Linux" (sidebar, welcome
   title, last page) instead of os-release's name and release ("Nobara 44")
