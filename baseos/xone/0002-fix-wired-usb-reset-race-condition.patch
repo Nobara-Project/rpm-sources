@@ -23,27 +23,32 @@ while still properly handling resume from sleep.
 
 Fixes: https://github.com/dlundqvist/xone/issues/14
 ---
- transport/wired.c | 55 ++++++++++++++++++++++++++++++++++++++++++-----
- 1 file changed, 50 insertions(+), 5 deletions(-)
+ transport/wired.c | 60 ++++++++++++++++++++++++++++++++++++++++-------
+ 1 file changed, 52 insertions(+), 8 deletions(-)
 
 diff --git a/transport/wired.c b/transport/wired.c
-index 0000000..1111111 100644
+index 69af72c..6e07c31 100644
 --- a/transport/wired.c
 +++ b/transport/wired.c
-@@ -482,9 +482,6 @@ static int xone_wired_probe(struct usb_interface *intf,
-
+@@ -567,14 +567,6 @@ static int xone_wired_probe(struct usb_interface *intf,
  	wired->udev = interface_to_usbdev(intf);
-
+ 	INIT_DELAYED_WORK(&wired->restart_work, xone_wired_restart_controller);
+ 
 -	/* newer devices require a reset after system sleep */
--	usb_reset_device(wired->udev);
+-	/* GameSir dongles re-enumerate on reset, which makes probing loop forever */
+-	/* the Flydigi Vader 5S re-enumerates on connect, and also after a reset */
+-	if (le16_to_cpu(wired->udev->descriptor.idVendor) != 0x3537 &&
+-	    (le16_to_cpu(wired->udev->descriptor.idVendor) != 0x37d7 ||
+-	     le16_to_cpu(wired->udev->descriptor.idProduct) != 0x2801))
+-		usb_reset_device(wired->udev);
 -
  	err = xone_wired_init_data_port(wired, intf);
  	if (err)
  		return err;
-@@ -542,6 +539,53 @@ static void xone_wired_disconnect(struct usb_interface *intf)
- 	usb_set_intfdata(intf, NULL);
+@@ -654,6 +646,55 @@ static void xone_wired_disconnect(struct usb_interface *intf)
+ 	xone_wired_release_audio_port(wired);
  }
-
+ 
 +static int xone_wired_suspend(struct usb_interface *intf, pm_message_t message)
 +{
 +	struct xone_wired *wired = usb_get_intfdata(intf);
@@ -51,6 +56,8 @@ index 0000000..1111111 100644
 +	/* ignore audio interface */
 +	if (!wired)
 +		return 0;
++
++	cancel_delayed_work_sync(&wired->restart_work);
 +
 +	usb_kill_urb(wired->data_port.urb_in);
 +	usb_kill_urb(wired->audio_port.urb_in);
@@ -94,7 +101,7 @@ index 0000000..1111111 100644
  static const struct usb_device_id xone_wired_id_table[] = {
  	{ XONE_WIRED_VENDOR(0x045e) }, /* Microsoft */
  	{ XONE_WIRED_VENDOR(0x0738) }, /* Mad Catz */
-@@ -573,6 +617,9 @@ static struct usb_driver xone_wired_driver = {
+@@ -687,6 +728,9 @@ static struct usb_driver xone_wired_driver = {
  	.probe = xone_wired_probe,
  	.disconnect = xone_wired_disconnect,
  	.id_table = xone_wired_id_table,
@@ -102,7 +109,7 @@ index 0000000..1111111 100644
 +	.resume = xone_wired_resume,
 +	.reset_resume = xone_wired_reset_resume,
  };
-
+ 
  module_usb_driver(xone_wired_driver);
 --
 2.46.0

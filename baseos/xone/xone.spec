@@ -2,13 +2,13 @@
 %global debug_package %{nil}
 %global dkms_source_dir %{_usrsrc}/%{name}-%{version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit 61cf6d1f010d559b6135ef2c29943b257bdbe257
+%global commit e0e8417ecda3f1a5f346013529b938d2b94a391d
 
 Name:     xone
 # A new version (not just a release) for every source change: DKMS keys builds on
 # the version, so the same version over different source is never rebuilt
-Version:  0.5.8.4
-Release:  4%{?dist}
+Version:  0.6.2.1
+Release:  2%{?dist}
 Summary:  Linux kernel driver for Xbox One and Xbox Series X|S accessories
 License:  GPLv2
 URL:      https://github.com/GloriousEggroll/xone
@@ -29,7 +29,10 @@ Requires:       bash
 # Microsoft's firmware (lpf-xone-firmware) is only needed for the built-in dongles
 # (045e:02f9, 045e:091e) in a few laptops, so it isn't required
 Requires:       gcc, make, kernel-devel
-Requires:       xpad-noone
+# xone_wired now loads before the in-tree xpad instead of blacklisting it, so
+# xpad still handles Xbox 360 controllers and xpad-noone isn't needed
+Provides:       xpad-noone = 1-6
+Obsoletes:      xpad-noone < 1-6
 # xone-mtnet-setup puts the dongle's interface into monitor mode with iw
 Requires:       iw
 # xone-mtnet-setup serializes its runs with flock
@@ -109,6 +112,26 @@ dkms remove -m %{name} -v %{version} --all --rpm_safe_upgrade || :
 %{_libexecdir}/xone-mtnet-setup
 
 %changelog
+* Tue Dec 29 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2.1-2
+- Provide and obsolete xpad-noone: xone_wired loads before the in-tree xpad
+  now, which handles Xbox 360 controllers again
+
+* Tue Dec 29 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2.1-1
+- Run the built-in dongles (045e:02f9 in ASUS and Lenovo laptops, 045e:091e
+  in the Surface Book 2) on mt76x2u and xone_mtnet too (fork e0e8417);
+  xone_dongle.ms_firmware=1 keeps them on Microsoft's firmware
+
+* Tue Dec 29 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2-1
+- Rebase the fork onto upstream xone 0.6.2 (fork 53577e0)
+- xone_wired now loads before xpad instead of xpad being blacklisted, so the
+  in-tree xpad handles Xbox 360 controllers again
+- Port 0002-fix-wired-usb-reset-race-condition.patch to the new wired.c
+
+* Tue Dec 29 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.5.8.4-5
+- xone-mtnet-setup: rewrite 6c:5d:3a dongle addresses to 62:45:bd like
+  xone_dongle does; controllers only connect to 62:45:bx addresses, so
+  they never paired with those dongles (rpm-sources#679)
+
 * Wed Dec 09 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.5.8.4-4
 - xone-mtnet-setup: a dongle plugged in while Wi-Fi is off ran the setup
   twice at once, and the runs undid each other's steps ("can't set channel
