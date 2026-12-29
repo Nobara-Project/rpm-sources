@@ -51,9 +51,9 @@ print(table.concat(k, " "))}
 %global nvidia_prod_version   620.85.02
 %global nvidia_nf_version     615.78.08
 %global nvidia_epoch          3
-%global xone_version          0.6.2.1
+%global xone_version          0.6.2.2
 # Same fork commit as baseos/xone (xone_mtnet: both USB dongles on MediaTek's firmware, wake on wireless)
-%global xone_commit           e0e8417ecda3f1a5f346013529b938d2b94a391d
+%global xone_commit           4e7c9f0d2bf24d3cb0dda8306b15860b6b4ae77c
 %global openrazer_version     3.12.5
 # Terra's dkms-/akmod-hid-tmff2, -hid-fanatecff and -new-lg4ff
 %global tmff2_commit          d890a93105a0aa52028ac49282fa1b579e12566e
@@ -97,7 +97,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        28%{?dist}
+Release:        29%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -200,7 +200,7 @@ local modules = {
     -- xone now loads before the in-tree xpad instead of blacklisting it, so
     -- xpad-noone isn't needed; the EAC kernels require its kmod while
     -- xpad-noone (which xone provides) is installed
-    extra = "Requires:       xone >= %{xone_version}-2\n" ..
+    extra = "Requires:       xone >= %{xone_version}-1\n" ..
             "Provides:       kmod-xpad-noone-signed-KVER = 1-%{release}\n" ..
             "Obsoletes:      kmod-xpad-noone-signed-KVER < 1-%{release}\n" },
   { name = "openrazer", dir = "openrazer", version = rpm.expand("%{openrazer_version}"),
@@ -380,6 +380,10 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Tue Dec 29 2026 Nobara Project <support@nobaraproject.org> - 1-29
+- xone: version 0.6.2.2 (fork 4e7c9f0), matching baseos/xone 0.6.2.2-1: fixes
+  from the upstream PR review; kmod-xone-signed requires xone >= 0.6.2.2-1
+
 * Tue Dec 29 2026 Nobara Project <support@nobaraproject.org> - 1-28
 - openrazer: version 3.12.5, matching baseos/openrazer 3.12.5-1; the patches
   are unchanged

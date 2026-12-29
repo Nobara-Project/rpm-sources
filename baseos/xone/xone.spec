@@ -2,13 +2,13 @@
 %global debug_package %{nil}
 %global dkms_source_dir %{_usrsrc}/%{name}-%{version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit e0e8417ecda3f1a5f346013529b938d2b94a391d
+%global commit 4e7c9f0d2bf24d3cb0dda8306b15860b6b4ae77c
 
 Name:     xone
 # A new version (not just a release) for every source change: DKMS keys builds on
 # the version, so the same version over different source is never rebuilt
-Version:  0.6.2.1
-Release:  2%{?dist}
+Version:  0.6.2.2
+Release:  1%{?dist}
 Summary:  Linux kernel driver for Xbox One and Xbox Series X|S accessories
 License:  GPLv2
 URL:      https://github.com/GloriousEggroll/xone
@@ -112,6 +112,13 @@ dkms remove -m %{name} -v %{version} --all --rpm_safe_upgrade || :
 %{_libexecdir}/xone-mtnet-setup
 
 %changelog
+* Tue Dec 29 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2.2-1
+- Fixes from the upstream PR review (fork 4e7c9f0): swap encryption keys under
+  the transmit lock, only wrap suspend/resume for the dongle (not other
+  mt76x2u adapters), recover from a failed suspend, don't arm wake if its
+  gate can't be installed, power off every controller before sleep, write
+  the beacon with unaligned helpers, don't race client teardown on stop
+
 * Tue Dec 29 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2.1-2
 - Provide and obsolete xpad-noone: xone_wired loads before the in-tree xpad
   now, which handles Xbox 360 controllers again
