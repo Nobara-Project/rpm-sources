@@ -54,7 +54,7 @@ print(table.concat(k, " "))}
 %global xone_version          0.6.2.1
 # Same fork commit as baseos/xone (xone_mtnet: both USB dongles on MediaTek's firmware, wake on wireless)
 %global xone_commit           e0e8417ecda3f1a5f346013529b938d2b94a391d
-%global openrazer_version     3.12.4
+%global openrazer_version     3.12.5
 # Terra's dkms-/akmod-hid-tmff2, -hid-fanatecff and -new-lg4ff
 %global tmff2_commit          d890a93105a0aa52028ac49282fa1b579e12566e
 %global tmff2_version         0.83^20260826git.d890a93
@@ -97,7 +97,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        27%{?dist}
+Release:        28%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -380,6 +380,10 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Tue Dec 29 2026 Nobara Project <support@nobaraproject.org> - 1-28
+- openrazer: version 3.12.5, matching baseos/openrazer 3.12.5-1; the patches
+  are unchanged
+
 * Tue Dec 29 2026 Nobara Project <support@nobaraproject.org> - 1-27
 - Drop xpad-noone: xone now loads xone_wired before the in-tree xpad instead
   of blacklisting it. kmod-xone-signed provides and obsoletes
