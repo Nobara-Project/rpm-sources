@@ -1,15 +1,15 @@
 # This spec file should work on Fedora, openSUSE and Mageia
 
 %define dkms_name openrazer-driver
-%define dkms_version 3.12.4
+%define dkms_version 3.12.5
 
 %global _default_patch_fuzz 2
 
 #%%define gitcommit ddea89607b86023e88563b8feabc8fa2d5773cdd
 
 Name: 		openrazer-meta
-Version: 	3.12.4
-Release: 	15%{?dist}
+Version: 	3.12.5
+Release: 	1%{?dist}
 Summary: 	Open source driver and user-space daemon for managing Razer devices
 
 License: 	GPL-2.0
@@ -220,6 +220,9 @@ fi
 %{python3_sitelib}/openrazer-*.egg-info/
 
 %changelog
+* Tue Dec 29 2026 Nobara Project <support@nobaraproject.org> - 3.12.5-1
+- Update to 3.12.5
+
 * Fri Oct 02 2026 Nobara Project <support@nobaraproject.org> - 3.12.4-14
 - Build HyperFlux support on Linux 6.18 LTS without the newer HID resume helper.
 - Preserve HID input reset-resume handling on Linux 6.19 and newer.
