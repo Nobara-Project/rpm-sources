@@ -1,6 +1,6 @@
 Name:           nobara-community-wallpapers
 Version:        1.0
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Community-made wallpapers for Nobara
 License:        GPL-2.0-only
 URL:            https://github.com/nobara-project/nobara-core-packages
@@ -10,11 +10,12 @@ BuildArch:      noarch
 
 # These wallpapers used to ship in kde-nobara, which was briefly retired in
 # favour of this package. kde-nobara is back from 6.8.4 on (without the
-# wallpapers, which it now requires from here); these only replace the old
-# builds that still carried them.
-Obsoletes:      kde-nobara < 6.8.3-3
-Obsoletes:      kde-nobara-sddm < 6.8.3-3
-Obsoletes:      kde-nobara-plasmalogin < 6.8.3-3
+# wallpapers, which it now requires from here). Conflicts, not Obsoletes: with
+# Obsoletes, updates replaced an old kde-nobara with this package alone and
+# removed the theme.
+Conflicts:      kde-nobara < 6.8.3-3
+Conflicts:      kde-nobara-sddm < 6.8.3-3
+Conflicts:      kde-nobara-plasmalogin < 6.8.3-3
 
 %description
 Wallpapers made by the Nobara community.
@@ -38,6 +39,11 @@ cp -a usr/share/gnome-background-properties/. %{buildroot}%{_datadir}/gnome-back
 %{_datadir}/gnome-background-properties/nobara-*.xml
 
 %changelog
+* Tue Dec 15 2026 Thomas Crider <gloriouseggroll@gmail.com> - 1.0-4
+- Stop obsoleting old kde-nobara builds, now that the theme is back: updates
+  replaced kde-nobara with the wallpapers alone, removing the theme. Conflict
+  with the builds that still carried the wallpapers instead
+
 * Thu Dec 10 2026 Thomas Crider <gloriouseggroll@gmail.com> - 1.0-3
 - Add Hexfield (Nobara-Hexfield), the new Nobara KDE default: a KDE
   wallpaper package with 16:9, 16:10, 21:9 and 32:9 images; its Blender

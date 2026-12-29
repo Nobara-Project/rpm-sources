@@ -1,7 +1,7 @@
 Summary: A set of scripts to run upon first user login
 Name: nobara-login
 Version: 1.2
-Release: 19%{?dist}
+Release: 20%{?dist}
 License: Public Domain
 Group: System Environment/Base
 Source0: hwcheck.sh
@@ -25,6 +25,7 @@ Source31: nobara_login_extest_wayland_input.sh
 Source32: nobara_login_force_nobara_rpm_installer_default.sh
 Source33: nobara_login_gnome_newfile.sh
 Source34: 99-thunderbolt.rules
+Source35: 60-nobara-journal-size.conf
 
 BuildArch: noarch
 BuildRequires: filesystem
@@ -60,6 +61,7 @@ install -d $RPM_BUILD_ROOT%{_sysconfdir}/xdg/autostart/
 install -d $RPM_BUILD_ROOT%{_sysconfdir}/modprobe.d/
 install -d $RPM_BUILD_ROOT%{_sysconfdir}/dnf/protected.d/
 install -d $RPM_BUILD_ROOT%{_prefix}/lib/sysctl.d/
+install -d $RPM_BUILD_ROOT%{_prefix}/lib/systemd/journald.conf.d/
 install -d $RPM_BUILD_ROOT%{_sysconfdir}/udev/rules.d/
 install -d $RPM_BUILD_ROOT%{_sysconfdir}/polkit-1/rules.d/
 install -d $RPM_BUILD_ROOT%{_datadir}/polkit-1/actions/
@@ -74,6 +76,7 @@ install -m 0644 %{SOURCE9} $RPM_BUILD_ROOT%{_sysconfdir}/dnf/protected.d/nobara.
 install -m 0644 %{SOURCE10} $RPM_BUILD_ROOT%{_sysconfdir}/udev/rules.d/40-hpet-permissions.rules
 install -m 0644 %{SOURCE11} $RPM_BUILD_ROOT%{_sysconfdir}/udev/rules.d/60-ioschedulers.rules
 install -m 0644 %{SOURCE12} $RPM_BUILD_ROOT%{_prefix}/lib/sysctl.d/20-uplay-mtu-probing.conf
+install -m 0644 %{SOURCE35} $RPM_BUILD_ROOT%{_prefix}/lib/systemd/journald.conf.d/60-nobara-journal-size.conf
 install -m 0755 %{SOURCE13} $RPM_BUILD_ROOT%{_bindir}/updatecheck
 install -m 0755 %{SOURCE14} $RPM_BUILD_ROOT%{_sysconfdir}/polkit-1/rules.d/90-corectrl.rules
 install -m 0755 %{SOURCE15} $RPM_BUILD_ROOT%{_sysconfdir}/login.conf.d/00-handheld-power.conf
@@ -89,6 +92,7 @@ install -m 0755 %{SOURCE33} $RPM_BUILD_ROOT%{_bindir}/nobara_login_gnome_newfile
 
 
 %files
+%{_prefix}/lib/systemd/journald.conf.d/60-nobara-journal-size.conf
 %{_bindir}/nobara-firstrun
 %{_bindir}/hwcheck
 %{_bindir}/updatecheck
@@ -114,6 +118,11 @@ install -m 0755 %{SOURCE33} $RPM_BUILD_ROOT%{_bindir}/nobara_login_gnome_newfile
 %{_prefix}/lib/sysctl.d/20-uplay-mtu-probing.conf
 
 %changelog
+* Mon Dec 14 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 1.2-20
+- Limit the systemd journal to 2G and one month of logs instead of systemd's
+  default of up to 4G (rpm-sources#703). Override in
+  /etc/systemd/journald.conf.d/.
+
 * Sun Dec 28 2025 LionHeartP <LionHeartP@proton.me> - 1.2-14
 - Pull all updates from copr
 - Update wooting rules

@@ -1,0 +1,16 @@
+# Keychron Hall Effect keyboards (K2 HE, K8 HE and others) expose an analog
+# gamepad on the keyboard's HID interface, so games see a controller that
+# never moves and real pads get pushed to player 2.
+#
+# Must stay at 69: 60-input-id.rules sets ID_INPUT_JOYSTICK and
+# 70-uaccess.rules grants the session access to anything still flagged.
+# KERNELS matches the HID name (BUS:VENDOR:PRODUCT.INSTANCE), which covers
+# wired, 2.4GHz and Bluetooth connections. Keyboard and mouse nodes do not
+# carry ID_INPUT_JOYSTICK, so they are not affected.
+# Source: https://gist.github.com/Hezkore/30ac0646156076b1b842a4b5f4ad1165
+
+# Hide the gamepad from SDL, Steam and libinput.
+SUBSYSTEM=="input", KERNELS=="*:3434:*", ENV{ID_INPUT_JOYSTICK}=="?*", ENV{ID_INPUT_JOYSTICK}=""
+# 50-udev-default.rules leaves js nodes world readable, so remove the
+# legacy joydev node too.
+SUBSYSTEM=="input", KERNELS=="*:3434:*", KERNEL=="js[0-9]*", RUN+="/bin/rm %E{DEVNAME}"

@@ -1,6 +1,6 @@
 Name:           kde-nobara
 Version:        6.8.4
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        KDE Presets from NobaraProject Official
 License:    	GPLv2
 URL:            https://github.com/nobara-project/nobara-core-packages
@@ -18,7 +18,6 @@ Requires:       papirus-folders
 # nobara-folder-colors matches folder colours to the accent.
 Requires:       python3
 Recommends:       starship
-Provides:       kde-nobara
 Provides: plasma-lookandfeel-nobara
 Requires: kde-nobara-sddm
 Requires: kde-nobara-plasmalogin
@@ -33,6 +32,9 @@ Requires: plasma-workspace
 Requires: plasma5support
 Obsoletes: nobara-kde-presets
 Obsoletes: plasma-lookandfeel-nobara
+# Last built as 6.7.3-1. Keep this: without it, systems that still have the
+# package cannot update.
+Obsoletes: kde-nobara-extras-wallpapers < 6.7.3-2
 # https://bugzilla.redhat.com/show_bug.cgi?id=1356890
 Obsoletes: f22-kde-theme < 22.4
 Obsoletes: f23-kde-theme < 23.1
@@ -44,7 +46,6 @@ Conflicts: steam-kde-presets
 KDE Presets from Nobara Official
 
 %package sddm
-Provides: kde-nobara-sddm
 Provides: plasma-lookandfeel-nobara-sddm
 Obsoletes: plasma-lookandfeel-nobara-sddm
 
@@ -55,7 +56,6 @@ License: GPLv2+ or LGPLv3+
 %description sddm
 
 %package plasmalogin
-Provides: kde-nobara-plasmalogin
 
 Summary: Nobara plasmalogin theme
 
@@ -133,6 +133,13 @@ cp -rv etc/* %{buildroot}%{_sysconfdir}
 # Finally, changes from the latest release of your application are generated from
 # your project's Git history. It will be empty until you make first annotated Git tag.
 %changelog
+* Tue Dec 15 2026 Thomas Crider <gloriouseggroll@gmail.com> - 6.8.4-2
+- Obsolete kde-nobara-extras-wallpapers again. 6.8.4-1 dropped it, so systems
+  that still had the package could not update: only older kde-nobara builds
+  replaced it, and those conflict with 6.8.4 and nobara-community-wallpapers
+- Drop the unversioned Provides of the packages' own names: they match any
+  version, so "Conflicts: kde-nobara < x" also hit this build
+
 * Thu Dec 10 2026 Thomas Crider <gloriouseggroll@gmail.com> - 6.8.4-1
 - Bring the theme back; the community wallpapers now ship separately in
   nobara-community-wallpapers

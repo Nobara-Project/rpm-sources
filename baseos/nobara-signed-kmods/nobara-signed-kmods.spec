@@ -37,7 +37,7 @@ local k = {"7.3.4-202", "7.3.5-200", "7.3.6-200", "7.3.7-200", "7.3.7-201",
 for i, v in ipairs(k) do k[i] = v .. ".eac.nobara" .. rpm.expand("%{?dist}.%{_target_cpu}") end
 print(table.concat(k, " "))}
 %global kernels_lts %{lua:
-local k = {"6.18.60-202", "6.18.60-203", "6.18.60-204", "6.18.66-200", "6.18.66-201"}
+local k = {"6.18.60-202", "6.18.60-203", "6.18.60-204", "6.18.66-200", "6.18.66-201", "6.18.66-202"}
 for i, v in ipairs(k) do k[i] = v .. ".lts.eac.nobara" .. rpm.expand("%{?dist}.%{_target_cpu}") end
 print(table.concat(k, " "))}
 %if "%{?copr_projectname}" == "linux-nobara-lts"
@@ -51,10 +51,9 @@ print(table.concat(k, " "))}
 %global nvidia_prod_version   620.85.02
 %global nvidia_nf_version     615.78.08
 %global nvidia_epoch          3
-%global xone_version          0.5.8.4
+%global xone_version          0.6.2.1
 # Same fork commit as baseos/xone (xone_mtnet: both USB dongles on MediaTek's firmware, wake on wireless)
-%global xone_commit           61cf6d1f010d559b6135ef2c29943b257bdbe257
-%global xpad_noone_commit     c3d1610
+%global xone_commit           e0e8417ecda3f1a5f346013529b938d2b94a391d
 %global openrazer_version     3.12.4
 # Terra's dkms-/akmod-hid-tmff2, -hid-fanatecff and -new-lg4ff
 %global tmff2_commit          d890a93105a0aa52028ac49282fa1b579e12566e
@@ -88,7 +87,7 @@ print(table.concat(k, " "))}
 # x86_64 only
 %global modules_for %{expand:
 modules_for() {
-    echo nvidia-prod nvidia-nf xone xpad-noone openrazer hid-tmff2 hid-fanatecff new-lg4ff evdi r8125 system76-io
+    echo nvidia-prod nvidia-nf xone openrazer hid-tmff2 hid-fanatecff new-lg4ff evdi r8125 system76-io
     if [ "%{_target_cpu}" = x86_64 ]; then
         echo nct6687d msi-ec linuwu-sense
         case "$1" in *.lts.*) echo zfs ;; esac
@@ -98,7 +97,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        26%{?dist}
+Release:        27%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -107,7 +106,6 @@ ExclusiveArch:  x86_64 aarch64
 Source0:        https://github.com/NVIDIA/open-gpu-kernel-modules/archive/refs/tags/%{nvidia_prod_version}.tar.gz#/open-gpu-kernel-modules-%{nvidia_prod_version}.tar.gz
 Source1:        https://github.com/NVIDIA/open-gpu-kernel-modules/archive/refs/tags/%{nvidia_nf_version}.tar.gz#/open-gpu-kernel-modules-%{nvidia_nf_version}.tar.gz
 Source2:        https://github.com/GloriousEggroll/xone/archive/%{xone_commit}/xone-%{xone_commit}.tar.gz
-Source3:        https://github.com/medusalix/xpad-noone/archive/%{xpad_noone_commit}/xpad-noone-%{xpad_noone_commit}.tar.gz
 Source5:        https://github.com/openrazer/openrazer/releases/download/v%{openrazer_version}/openrazer-%{openrazer_version}.tar.xz
 Source6:        https://github.com/Kimplul/hid-tmff2/archive/%{tmff2_commit}.tar.gz#/hid-tmff2-%{tmff2_commit}.tar.gz
 Source7:        https://github.com/Kimplul/hid-tminit/archive/%{tminit_commit}.tar.gz#/hid-tminit-%{tminit_commit}.tar.gz
@@ -132,10 +130,8 @@ Patch103:       nvidia-prod-0004-fix-dsc-use-VESA-DSC-1.1-RC-parameters-for-Bigs
 # Same patches as nvidia/new-feature/<version>/kmod
 Patch200:       nvidia-nf-0001-nvidia-control-tunneled-PCIe-speed-during-active-epochs.patch
 Patch201:       nvidia-nf-0002-add-CEC-support-via-DP-to-HDMI-dongles.patch
-# Same patches as baseos/xone, baseos/xpad-noone and baseos/openrazer
+# Same patches as baseos/xone and baseos/openrazer
 Patch300:       xone-0002-fix-wired-usb-reset-race-condition.patch
-Patch400:       xpad-noone-8.patch
-Patch401:       xpad-noone-9.patch
 Patch500:       openrazer-device-support.patch
 Patch501:       openrazer-lts-reset-resume.patch
 # Drop rtltool (the SIOCRTLTOOL ioctl): it gives root raw writes to the NIC's
@@ -201,10 +197,12 @@ local modules = {
             "Conflicts:      kmod-nvidia-prod-signed-KVER\n" },
   { name = "xone", dir = "xone", version = rpm.expand("%{xone_version}"),
     summary = "xone (Xbox One and Series X|S accessories) kernel modules",
-    extra = "Requires:       xone >= %{xone_version}-4\n" },
-  { name = "xpad-noone", dir = "xpad-noone", version = "1",
-    summary = "xpad-noone (Xbox 360 controller) kernel module",
-    extra = "Requires:       xpad-noone\n" },
+    -- xone now loads before the in-tree xpad instead of blacklisting it, so
+    -- xpad-noone isn't needed; the EAC kernels require its kmod while
+    -- xpad-noone (which xone provides) is installed
+    extra = "Requires:       xone >= %{xone_version}-2\n" ..
+            "Provides:       kmod-xpad-noone-signed-KVER = 1-%{release}\n" ..
+            "Obsoletes:      kmod-xpad-noone-signed-KVER < 1-%{release}\n" },
   { name = "openrazer", dir = "openrazer", version = rpm.expand("%{openrazer_version}"),
     summary = "OpenRazer (Razer devices) kernel modules",
     extra = "Requires:       openrazer-kernel-modules-dkms\n" },
@@ -276,12 +274,11 @@ end
 
 %prep
 %setup -q -c -T
-mkdir nvidia-prod nvidia-nf xone xpad-noone openrazer hid-tmff2 hid-fanatecff new-lg4ff evdi r8125 nct6687d msi-ec linuwu-sense system76-io zfs
+mkdir nvidia-prod nvidia-nf xone openrazer hid-tmff2 hid-fanatecff new-lg4ff evdi r8125 nct6687d msi-ec linuwu-sense system76-io zfs
 tar -xf %{SOURCE0} -C nvidia-prod --strip-components=1
 tar -xf %{SOURCE1} -C nvidia-nf --strip-components=1
 tar -xf %{SOURCE2} -C xone --strip-components=1
 find xone -type f -name '*.c' -exec sed -i 's/#VERSION#/%{xone_version}/' {} +
-tar -xf %{SOURCE3} -C xpad-noone --strip-components=1
 tar -xf %{SOURCE5} -C openrazer --strip-components=1
 tar -xf %{SOURCE6} -C hid-tmff2 --strip-components=1
 rm -rf hid-tmff2/deps/hid-tminit
@@ -304,8 +301,6 @@ apply() { %{__patch} -p1 -s --fuzz=2 --no-backup-if-mismatch -f -d "$1" -i "$2";
 for p in %{P:100} %{P:101} %{P:102} %{P:103}; do apply nvidia-prod $p; done
 for p in %{P:200} %{P:201}; do apply nvidia-nf $p; done
 apply xone %{P:300}
-apply xpad-noone %{P:400}
-apply xpad-noone %{P:401}
 apply openrazer %{P:500}
 apply openrazer %{P:501}
 apply r8125 %{P:600}
@@ -366,7 +361,7 @@ for kver in %{kernels}; do
         install -d $d/$m
         case $m in
             nvidia-prod|nvidia-nf) install -m 0644 $b/$m/kernel-open/*.ko $d/$m/ ;;
-            xone|xpad-noone|system76-io) install -m 0644 $b/$m/*.ko $d/$m/ ;;
+            xone|system76-io) install -m 0644 $b/$m/*.ko $d/$m/ ;;
             openrazer) install -m 0644 $b/openrazer/driver/*.ko $d/openrazer/ ;;
             hid-tmff2) install -m 0644 $b/hid-tmff2/hid-tmff-new.ko $b/hid-tmff2/deps/hid-tminit/*.ko $d/hid-tmff2/ ;;
             hid-fanatecff) install -m 0644 $b/hid-fanatecff/hid-fanatec.ko $d/hid-fanatecff/ ;;
@@ -385,6 +380,23 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Tue Dec 29 2026 Nobara Project <support@nobaraproject.org> - 1-27
+- Drop xpad-noone: xone now loads xone_wired before the in-tree xpad instead
+  of blacklisting it. kmod-xone-signed provides and obsoletes
+  kmod-xpad-noone-signed for its kernel, so the EAC kernels that require it
+  while xpad-noone is installed (xone 0.6.2.1-2 provides it) stay
+  installable, and requires xone >= 0.6.2.1-2
+
+* Tue Dec 29 2026 Nobara Project <support@nobaraproject.org> - 1-26
+- xone: version 0.6.2.1 (fork e0e8417), matching baseos/xone 0.6.2.1-1: the
+  built-in dongles run on mt76x2u and xone_mtnet too; kmod-xone-signed
+  requires xone >= 0.6.2.1-1
+
+* Tue Dec 29 2026 Nobara Project <support@nobaraproject.org> - 1-25
+- xone: version 0.6.2 (fork 53577e0), matching baseos/xone 0.6.2-1: rebased
+  onto upstream xone 0.6.2, with the wired reset patch ported to it;
+  kmod-xone-signed requires xone >= 0.6.2-1
+
 * Sun Dec 20 2026 LionHeartP <LionHeartP@proton.me> - 1-26
 - Build for kernel-eac 7.3.10-200
 
