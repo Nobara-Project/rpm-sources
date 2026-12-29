@@ -1,7 +1,7 @@
 Summary: Switch between the Tessel, KDE Plasma and GNOME desktops
 Name: nobara-desktop-manager
 Version: 1.0.0
-Release: 2%{?dist}
+Release: 5%{?dist}
 License: MIT
 URL: https://github.com/nobara-project/nobara-core-packages
 Source0: %{URL}/releases/download/1.0/nobara-desktop-manager.tar.gz
@@ -79,6 +79,14 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/org.nobaraproject.Des
 %{_datadir}/polkit-1/actions/org.nobaraproject.desktop-manager.policy
 
 %changelog
+* Fri Dec 18 2026 Thomas Crider <gloriouseggroll@gmail.com> - 1.0.0-5
+- Keep google-noto-color-emoji-fonts when switching desktops: DNF dropped it
+  as no longer needed, and apps showed boxes for emoji
+
+* Sun Dec 13 2026 Thomas Crider <gloriouseggroll@gmail.com> - 1.0.0-3
+- Keep fuse, fuse-libs and fuse3 when switching desktops: AppImages need
+  libfuse, and DNF dropped it as no longer needed when leaving KDE
+
 * Wed Dec 09 2026 Thomas Crider <gloriouseggroll@gmail.com> - 1.0.0-2
 - Fix every switch stopping with "not signed with a trusted key" on
   translated systems: rpm's signature check output is read untranslated
