@@ -2,13 +2,13 @@
 %global debug_package %{nil}
 %global dkms_source_dir %{_usrsrc}/%{name}-%{version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit fb88565acf8952c1727dc1ac2abaf52a862f9c5c
+%global commit 5e20c49c0da7b93a48939f7e5cdc4d2eb6eb14ed
 
 Name:     xone
 # A new version (not just a release) for every source change: DKMS keys builds on
 # the version, so the same version over different source is never rebuilt
 Version:  0.6.2
-Release:  4%{?dist}
+Release:  5%{?dist}
 Summary:  Linux kernel driver for Xbox One and Xbox Series X|S accessories
 License:  GPLv2
 URL:      https://github.com/GloriousEggroll/xone
