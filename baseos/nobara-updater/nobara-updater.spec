@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       28%{?dist}
+Release:       29%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -112,6 +112,19 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-29
+- A finished update is no longer reported as failed or rolled back when the
+  restart it requests stops the offline service (nobara-core-packages#192).
+  The reboot, soft reboot or shutdown sometimes stopped the service before
+  its last command exited. The service then failed with result=signal, which
+  logged "stopped before completion" and started the recovery service. Without
+  a separate /boot, the update was marked interrupted, which blocked further
+  updates. With one, the saved system could be selected.
+  - That last command's exit no longer counts as a failure of the service.
+  - finalize records that the installation finished, as its last step.
+    Recovery and the failure report leave such an update alone; the next
+    boot confirms it as usual.
+
 * Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-28
 - After a rollback, remove the failed update's kernels from /boot again.
   Recovery cleanup deleted the list of their disabled boot entries
