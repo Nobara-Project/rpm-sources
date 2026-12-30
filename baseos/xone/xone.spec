@@ -2,12 +2,12 @@
 %global debug_package %{nil}
 %global dkms_source_dir %{_usrsrc}/%{name}-%{version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit 4e7c9f0d2bf24d3cb0dda8306b15860b6b4ae77c
+%global commit fb88565acf8952c1727dc1ac2abaf52a862f9c5c
 
 Name:     xone
 # A new version (not just a release) for every source change: DKMS keys builds on
 # the version, so the same version over different source is never rebuilt
-Version:  0.6.2.2
+Version:  0.6.2.3
 Release:  1%{?dist}
 Summary:  Linux kernel driver for Xbox One and Xbox Series X|S accessories
 License:  GPLv2
@@ -112,6 +112,11 @@ dkms remove -m %{name} -v %{version} --all --rpm_safe_upgrade || :
 %{_libexecdir}/xone-mtnet-setup
 
 %changelog
+* Tue Dec 29 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2.3-1
+- Fixes from the upstream PR review (fork fb88565): suspend with wake off,
+  not half armed, if arming fails; bounds-check radiotap headers; power off
+  controllers under the lock (use after free); retry restoring the wake gate
+
 * Tue Dec 29 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2.2-1
 - Fixes from the upstream PR review (fork 4e7c9f0): swap encryption keys under
   the transmit lock, only wrap suspend/resume for the dongle (not other
