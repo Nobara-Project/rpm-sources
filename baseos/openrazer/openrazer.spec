@@ -9,7 +9,7 @@
 
 Name: 		openrazer-meta
 Version: 	3.12.5
-Release: 	1%{?dist}
+Release: 	2%{?dist}
 Summary: 	Open source driver and user-space daemon for managing Razer devices
 
 License: 	GPL-2.0
@@ -173,10 +173,11 @@ dkms remove -m %{dkms_name} -v %{dkms_version} --rpm_safe_upgrade --all
 %else
 
 %posttrans -n openrazer-kernel-modules-dkms
-#!/bin/sh
-set -e
-
-dkms install %{dkms_name}/%{dkms_version}
+# Never fail the transaction. DKMS refuses (exit 6) when the running kernel
+# already has this version, as Easy Anti-Cheat kernels do through
+# kmod-openrazer-signed, and fails without kernel headers. nobara-updater
+# builds and checks DKMS modules for every kernel after the transaction.
+dkms install %{dkms_name}/%{dkms_version} || :
 
 echo -e "\e[31m********************************************"
 echo -e "\e[31m* To complete installation, please run:    *"
@@ -188,7 +189,7 @@ echo -e -n "\e[39m"
 #!/bin/sh
 
 if [ "$(dkms status -m %{dkms_name} -v %{dkms_version})" ]; then
-  dkms remove -m %{dkms_name} -v %{dkms_version} --all
+  dkms remove -m %{dkms_name} -v %{dkms_version} --all || :
 fi
 
 %endif
@@ -220,6 +221,12 @@ fi
 %{python3_sitelib}/openrazer-*.egg-info/
 
 %changelog
+* Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 3.12.5-2
+- Don't fail the RPM transaction when dkms install refuses or fails in
+  %%posttrans. On an Easy Anti-Cheat kernel, kmod-openrazer-signed already
+  provides 3.12.5, so DKMS aborts with exit status 6 and the offline system
+  update failed and recovered the snapshot.
+
 * Tue Dec 29 2026 Nobara Project <support@nobaraproject.org> - 3.12.5-1
 - Update to 3.12.5
 
