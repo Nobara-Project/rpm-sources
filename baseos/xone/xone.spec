@@ -8,7 +8,7 @@ Name:     xone
 # A new version (not just a release) for every source change: DKMS keys builds on
 # the version, so the same version over different source is never rebuilt
 Version:  0.6.2
-Release:  3%{?dist}
+Release:  4%{?dist}
 Summary:  Linux kernel driver for Xbox One and Xbox Series X|S accessories
 License:  GPLv2
 URL:      https://github.com/GloriousEggroll/xone
@@ -43,6 +43,10 @@ Requires:       mt7xxx-firmware
 
 Conflicts:      xow <= 0.5
 Obsoletes:      xow <= 0.5
+# nobara-signed-kmods 1-30 was published requiring xone >= 0.6.2.3-1, before this
+# package's version was corrected to 0.6.2 (same source). Keep this until xone's
+# own version is at least 0.6.2.3
+Provides:       %{name} = 0.6.2.3-1
 Provides:       %{name}-kmod-common = %{version}-%{release}
 Obsoletes:      akmod-xone < %{version}-%{release}
 
@@ -112,6 +116,10 @@ dkms remove -m %{name} -v %{version} --all --rpm_safe_upgrade || :
 %{_libexecdir}/xone-mtnet-setup
 
 %changelog
+* Wed Dec 30 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2-4
+- Provide xone = 0.6.2.3-1, which the published kmod-xone-signed (1-30)
+  requires; the version was corrected from 0.6.2.3 to 0.6.2, same source
+
 * Tue Dec 29 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2.3-1
 - Fixes from the upstream PR review (fork fb88565): suspend with wake off,
   not half armed, if arming fails; bounds-check radiotap headers; power off
