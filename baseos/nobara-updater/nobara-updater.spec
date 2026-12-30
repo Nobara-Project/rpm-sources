@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       27%{?dist}
+Release:       28%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -112,6 +112,19 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-28
+- After a rollback, remove the failed update's kernels from /boot again.
+  Recovery cleanup deleted the list of their disabled boot entries
+  (/boot/nobara-updater/<job>) before reading it, so the fix for
+  nobara-core-packages#164 never ran: about 120 MiB per kernel stayed on
+  /boot, and the next update failed with "Not enough space on /boot".
+  The list is now saved first.
+- When /boot is too small for an update, first remove kernels that nothing
+  can boot: no boot entry, module tree or package uses them. This clears
+  what earlier rollbacks left behind. Then retire the kernels the update
+  replaces, only as many as are still needed. Both now also work right
+  after a rollback.
+
 * Sat Dec 19 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-26
 - Add nobara-sync after-update shutdown: shut the computer down instead of
   restarting when the prepared offline update has finished or failed. The
