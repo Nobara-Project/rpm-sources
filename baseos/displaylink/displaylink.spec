@@ -1,4 +1,8 @@
 %{!?_daemon_version:%global _daemon_version 6.3.0-48}
+# Synaptics names the download by major.minor and files it under the month
+# it was published; update both with _daemon_version.
+%global _daemon_series %(echo %{_daemon_version} | cut -d. -f1-2)
+%global _daemon_published 2026-06
 %{!?_version:%global _version 1.15.1}
 %{!?_release:%global _release 2}
 
@@ -31,7 +35,7 @@ Source1:  displaylink-driver.service
 Source2:  99-displaylink.rules
 Source3:  displaylink-sleep-extractor.sh
 # From https://www.synaptics.com/products/displaylink-graphics/downloads/ubuntu
-Source4:  DisplayLink_USB_Graphics_Software_for_Ubuntu_%{_daemon_version}.zip
+Source4:  https://www.synaptics.com/sites/default/files/exe_files/%{_daemon_published}/DisplayLink%%20USB%%20Graphics%%20Software%%20for%%20Ubuntu%{_daemon_series}-EXE.zip#/DisplayLink_USB_Graphics_Software_for_Ubuntu_%{_daemon_version}.zip
 Source5:  20-displaylink.conf
 Source6:  95-displaylink.preset
 Source7:  %{name}.logrotate
@@ -257,6 +261,7 @@ fi
   %%post failed the whole update (for example on an Easy Anti-Cheat kernel,
   which already has kmod-evdi-signed), and a failed %%preun kept the old
   package from being removed.
+- Download the DisplayLink driver zip (Source4) directly from Synaptics.
 
 * Tue Sep 15 2026 Crashdummy <crashdummy1337@proton.me> 1.15.1-1
 - Update evdi to 1.15.1 (blackscreen fix on ubuntu 26.04 with gnome)
