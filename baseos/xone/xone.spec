@@ -6,7 +6,7 @@
 %global dkms_version %{version}-%{rel}
 %global dkms_source_dir %{_usrsrc}/%{name}-%{dkms_version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit 87ab4377143d8e99c709075a326a91fbde80895d
+%global commit a84be38e59006ed14c95378c3994deebe1cb0525
 
 Name:     xone
 Version:  0.6.2
@@ -127,7 +127,8 @@ dkms remove -m %{name} -v %{dkms_version} --all --rpm_safe_upgrade || :
 - xone_mtnet: send packets while the controller is awake (lost rumble and
   audio), pick the channel with the most transmit power, warn if the country
   doesn't allow it, fix the dongle not working after a warm reboot, fix a
-  possible deadlock when powering controllers off, build on Linux 7.4
+  possible deadlock when powering controllers off, don't change the buffers of
+  a capture on the interface, build on Linux 7.4
 - Include the release in the DKMS version, so that DKMS rebuilds the modules for
   every release
 

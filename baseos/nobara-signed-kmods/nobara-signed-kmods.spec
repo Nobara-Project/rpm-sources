@@ -55,7 +55,7 @@ print(table.concat(k, " "))}
 # baseos/xone's release: its version follows upstream, only the release goes up
 %global xone_release          5
 # Same fork commit as baseos/xone (xone_mtnet: both USB dongles on MediaTek's firmware, wake on wireless)
-%global xone_commit           87ab4377143d8e99c709075a326a91fbde80895d
+%global xone_commit           a84be38e59006ed14c95378c3994deebe1cb0525
 %global openrazer_version     3.12.5
 # Terra's dkms-/akmod-hid-tmff2, -hid-fanatecff and -new-lg4ff
 %global tmff2_commit          d890a93105a0aa52028ac49282fa1b579e12566e
@@ -387,7 +387,7 @@ find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
 * Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 1-31
-- xone: version 0.6.2 (fork 87ab437), matching baseos/xone 0.6.2-5, built with
+- xone: version 0.6.2 (fork a84be38), matching baseos/xone 0.6.2-5, built with
   XONE_MTNET=1, as the fork now defaults to xone_dongle; kmod-xone-signed
   requires xone >= 0.6.2-5, and has an epoch, as 1-30 had 0.6.2.3 by mistake
 
