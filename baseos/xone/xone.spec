@@ -7,8 +7,8 @@
 Name:     xone
 # A new version (not just a release) for every source change: DKMS keys builds on
 # the version, so the same version over different source is never rebuilt
-Version:  0.6.2.3
-Release:  1%{?dist}
+Version:  0.6.2
+Release:  3%{?dist}
 Summary:  Linux kernel driver for Xbox One and Xbox Series X|S accessories
 License:  GPLv2
 URL:      https://github.com/GloriousEggroll/xone
