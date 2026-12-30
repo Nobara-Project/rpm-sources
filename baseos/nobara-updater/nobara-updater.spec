@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       29%{?dist}
+Release:       30%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -112,6 +112,14 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-30
+- abandon-recovery no longer refuses when the interrupted update's prepared
+  files are missing or changed, such as engine files that older updaters
+  removed (nobara-core-packages#181). Nothing from the prepared update is
+  used: the running system's packages and boot files are checked and kept.
+  Together with the handling of a missing recovery snapshot (2.0.2-26), this
+  unblocks systems on which retry-recovery and abandon-recovery both failed.
+
 * Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-29
 - A finished update is no longer reported as failed or rolled back when the
   restart it requests stops the offline service (nobara-core-packages#192).
