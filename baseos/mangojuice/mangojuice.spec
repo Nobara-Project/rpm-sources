@@ -1,6 +1,6 @@
 Name:           mangojuice
-Version:        1.0.0
-Release:        2%{?dist}
+Version:        1.0.1
+Release:        1%{?dist}
 Summary:        Graphical UI to manage Mangohud settings
 Group:          Graphics/Utilities
 License:        GPL-3.0-or-later
@@ -11,6 +11,8 @@ ExcludeArch:    %{ix86}
 
 BuildRequires:  meson
 BuildRequires:  cmake
+BuildRequires:  pkgconfig(libarchive)
+BuildRequires:  pkgconfig(libsoup-3.0)
 BuildRequires:  pkgconfig(libadwaita-1)
 BuildRequires:  pkgconfig(gee-0.8)
 BuildRequires:  pkgconfig(gio-2.0)
@@ -45,11 +47,12 @@ This program will be a convenient alternative to Goverlay for setting up Mangohu
 %{_bindir}/mangojuice
 %{_datadir}/applications/io.github.radiolamp.mangojuice.desktop
 %{_iconsdir}/hicolor/scalable/apps/io.github.radiolamp.mangojuice*
-%{_datadir}/locale/ru_RU/LC_MESSAGES/mangojuice.mo
-%{_datadir}/locale/pt_BR/LC_MESSAGES/mangojuice.mo
 %{_metainfodir}/io.github.radiolamp.mangojuice.metainfo.xml
 
 %changelog
+* Wed Dec 30 2026 LionHeartP <LionHeartP@proton.me> - 1.0.1-1
+- Update to 1.0.1
+
 * Thu Sep 17 2026 Owen Zimmerman <owen@fyralabs.com> - 1.0.0-2
 - Install license and READMEs
 - use %%conf and %%find_lang
