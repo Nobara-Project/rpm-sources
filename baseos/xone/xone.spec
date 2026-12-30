@@ -1,14 +1,16 @@
 %global _default_patch_fuzz 2
 %global debug_package %{nil}
-%global dkms_source_dir %{_usrsrc}/%{name}-%{version}
+# Follow upstream's version, and only raise the release for changes to the fork
+%global rel 5
+# DKMS never rebuilds a version it already has, so its version has the release too
+%global dkms_version %{version}-%{rel}
+%global dkms_source_dir %{_usrsrc}/%{name}-%{dkms_version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit fb88565acf8952c1727dc1ac2abaf52a862f9c5c
+%global commit 87ab4377143d8e99c709075a326a91fbde80895d
 
 Name:     xone
-# A new version (not just a release) for every source change: DKMS keys builds on
-# the version, so the same version over different source is never rebuilt
 Version:  0.6.2
-Release:  4%{?dist}
+Release:  %{rel}%{?dist}
 Summary:  Linux kernel driver for Xbox One and Xbox Series X|S accessories
 License:  GPLv2
 URL:      https://github.com/GloriousEggroll/xone
@@ -44,8 +46,8 @@ Requires:       mt7xxx-firmware
 Conflicts:      xow <= 0.5
 Obsoletes:      xow <= 0.5
 # nobara-signed-kmods 1-30 was published requiring xone >= 0.6.2.3-1, before this
-# package's version was corrected to 0.6.2 (same source). Keep this until xone's
-# own version is at least 0.6.2.3
+# package's version was corrected to 0.6.2. Keep this until xone's own version is
+# at least 0.6.2.3
 Provides:       %{name} = 0.6.2.3-1
 Provides:       %{name}-kmod-common = %{version}-%{release}
 Obsoletes:      akmod-xone < %{version}-%{release}
@@ -58,14 +60,17 @@ xone is a Linux kernel driver for Xbox One and Xbox Series X|S dongle.
 # Fill the version into dkms.conf and the modules (as upstream's install.sh does):
 # with MODULE_VERSION left at "#VERSION#", DKMS sees every build as the same
 # version and won't replace installed modules on upgrade
-find . -type f \( -name dkms.conf -o -name '*.c' \) -exec sed -i 's/#VERSION#/%{version}/' {} +
+find . -type f \( -name dkms.conf -o -name '*.c' \) -exec sed -i 's/#VERSION#/%{dkms_version}/' {} +
+# Run all the wireless dongles on mt76x2u and xone_mtnet (upstream defaults to
+# xone_dongle and Microsoft's firmware). DKMS builds from this Kbuild
+sed -i '1i XONE_MTNET := 1' Kbuild
 
 %build
 
 %install
 mkdir -p %{buildroot}%{dkms_source_dir}
 cp -fr . %{buildroot}%{dkms_source_dir}
-install -D -m 0644 install/modprobe.conf %{buildroot}%{_modprobedir}/60-%{name}.conf
+install -D -m 0644 install/mtnet/modprobe.conf %{buildroot}%{_modprobedir}/60-%{name}.conf
 install -D -m 0644 %{SOURCE1} %{buildroot}%{_modulesloaddir}/%{name}.conf
 # The old and new dongles (045e:02e6, 045e:02fe) run on mt76x2u + xone_mtnet:
 # this udev rule puts their interface into monitor mode so xone_mtnet attaches.
@@ -99,23 +104,33 @@ for k in /lib/modules/*; do
     done
     [ -n "$stale" ] && depmod -a "${k##*/}" 2>/dev/null || :
 done
-dkms add -m %{name} -v %{version} --rpm_safe_upgrade || :
-dkms build -m %{name} -v %{version} || :
-dkms install -m %{name} -v %{version} --force || :
+dkms add -m %{name} -v %{dkms_version} --rpm_safe_upgrade || :
+dkms build -m %{name} -v %{dkms_version} || :
+dkms install -m %{name} -v %{dkms_version} --force || :
 
 %preun
-dkms remove -m %{name} -v %{version} --all --rpm_safe_upgrade || :
+dkms remove -m %{name} -v %{dkms_version} --all --rpm_safe_upgrade || :
 
 %files
 %license LICENSE
 %doc README.md
-%{_usrsrc}/%{name}-%{version}
+%{_usrsrc}/%{name}-%{dkms_version}
 %{_modprobedir}/60-%{name}.conf
 %{_modulesloaddir}/%{name}.conf
 %{_udevrulesdir}/70-xone-mtnet.rules
 %{_libexecdir}/xone-mtnet-setup
 
 %changelog
+* Wed Dec 30 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2-5
+- Build with XONE_MTNET=1: the fork now defaults to xone_dongle, this keeps all
+  the dongles on xone_mtnet
+- xone_mtnet: send packets while the controller is awake (lost rumble and
+  audio), pick the channel with the most transmit power, warn if the country
+  doesn't allow it, fix the dongle not working after a warm reboot, fix a
+  possible deadlock when powering controllers off, build on Linux 7.4
+- Include the release in the DKMS version, so that DKMS rebuilds the modules for
+  every release
+
 * Wed Dec 30 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2-4
 - Provide xone = 0.6.2.3-1, which the published kmod-xone-signed (1-30)
   requires; the version was corrected from 0.6.2.3 to 0.6.2, same source

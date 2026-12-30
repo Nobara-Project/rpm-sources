@@ -51,9 +51,11 @@ print(table.concat(k, " "))}
 %global nvidia_prod_version   620.85.02
 %global nvidia_nf_version     615.78.08
 %global nvidia_epoch          3
-%global xone_version          0.6.2.3
+%global xone_version          0.6.2
+# baseos/xone's release: its version follows upstream, only the release goes up
+%global xone_release          5
 # Same fork commit as baseos/xone (xone_mtnet: both USB dongles on MediaTek's firmware, wake on wireless)
-%global xone_commit           fb88565acf8952c1727dc1ac2abaf52a862f9c5c
+%global xone_commit           87ab4377143d8e99c709075a326a91fbde80895d
 %global openrazer_version     3.12.5
 # Terra's dkms-/akmod-hid-tmff2, -hid-fanatecff and -new-lg4ff
 %global tmff2_commit          d890a93105a0aa52028ac49282fa1b579e12566e
@@ -97,7 +99,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        30%{?dist}
+Release:        31%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -196,11 +198,13 @@ local modules = {
             "Provides:       nvidia-signed-kmod-KVER = %{nvidia_epoch}:%{nvidia_nf_version}\n" ..
             "Conflicts:      kmod-nvidia-prod-signed-KVER\n" },
   { name = "xone", dir = "xone", version = rpm.expand("%{xone_version}"),
+    -- 1-30 was published as 0.6.2.3, which is higher than the corrected 0.6.2
+    epoch = "1",
     summary = "xone (Xbox One and Series X|S accessories) kernel modules",
     -- xone now loads before the in-tree xpad instead of blacklisting it, so
     -- xpad-noone isn't needed; the EAC kernels require its kmod while
     -- xpad-noone (which xone provides) is installed
-    extra = "Requires:       xone >= %{xone_version}-1\n" ..
+    extra = "Requires:       xone >= %{xone_version}-%{xone_release}\n" ..
             "Provides:       kmod-xpad-noone-signed-KVER = 1-%{release}\n" ..
             "Obsoletes:      kmod-xpad-noone-signed-KVER < 1-%{release}\n" },
   { name = "openrazer", dir = "openrazer", version = rpm.expand("%{openrazer_version}"),
@@ -278,7 +282,7 @@ mkdir nvidia-prod nvidia-nf xone openrazer hid-tmff2 hid-fanatecff new-lg4ff evd
 tar -xf %{SOURCE0} -C nvidia-prod --strip-components=1
 tar -xf %{SOURCE1} -C nvidia-nf --strip-components=1
 tar -xf %{SOURCE2} -C xone --strip-components=1
-find xone -type f -name '*.c' -exec sed -i 's/#VERSION#/%{xone_version}/' {} +
+find xone -type f -name '*.c' -exec sed -i 's/#VERSION#/%{xone_version}-%{xone_release}/' {} +
 tar -xf %{SOURCE5} -C openrazer --strip-components=1
 tar -xf %{SOURCE6} -C hid-tmff2 --strip-components=1
 rm -rf hid-tmff2/deps/hid-tminit
@@ -334,6 +338,8 @@ for kver in %{kernels}; do
         case $m in
             nvidia-prod|nvidia-nf)
                 make -C $m %{?_smp_mflags} SYSSRC=$kdir KERNEL_UNAME=$kver modules ;;
+            # All the wireless dongles on xone_mtnet, as in baseos/xone
+            xone) make %{?_smp_mflags} -C $kdir M=$PWD/xone XONE_MTNET=1 modules ;;
             openrazer) make %{?_smp_mflags} -C $kdir M=$PWD/openrazer/driver modules ;;
             hid-tmff2) make %{?_smp_mflags} -C hid-tmff2 KDIR=$kdir ;;
             evdi) make %{?_smp_mflags} -C $kdir M=$PWD/evdi/module modules ;;
@@ -380,6 +386,11 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 1-31
+- xone: version 0.6.2 (fork 87ab437), matching baseos/xone 0.6.2-5, built with
+  XONE_MTNET=1, as the fork now defaults to xone_dongle; kmod-xone-signed
+  requires xone >= 0.6.2-5, and has an epoch, as 1-30 had 0.6.2.3 by mistake
+
 * Tue Dec 29 2026 Nobara Project <support@nobaraproject.org> - 1-30
 - xone: version 0.6.2.3 (fork fb88565), matching baseos/xone 0.6.2.3-1: fixes
   from the upstream PR review; kmod-xone-signed requires xone >= 0.6.2.3-1
