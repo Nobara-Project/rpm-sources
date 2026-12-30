@@ -1,6 +1,6 @@
 %{!?_daemon_version:%global _daemon_version 6.3.0-48}
 %{!?_version:%global _version 1.15.1}
-%{!?_release:%global _release 1}
+%{!?_release:%global _release 2}
 
 # Disable RPATH since DisplayLinkManager contains this.
 # Fedora 35 enforces this check and will stop rpmbuild from
@@ -157,9 +157,12 @@ chmod +x %{buildroot}%{_libexecdir}/%{name}/udev.sh
 
 %post
 %systemd_post displaylink-driver.service
-%{_sbindir}/dkms add evdi/%{version} --rpm_safe_upgrade >> %{logfile} 2>&1
-%{_sbindir}/dkms build evdi/%{version} >> %{logfile} 2>&1
-%{_sbindir}/dkms install evdi/%{version} >> %{logfile} 2>&1
+# DKMS must never fail the transaction: Easy Anti-Cheat kernels already have
+# kmod-evdi-signed, and kernels without headers cannot build. nobara-updater
+# builds and checks DKMS modules for every kernel after the transaction.
+%{_sbindir}/dkms add evdi/%{version} --rpm_safe_upgrade >> %{logfile} 2>&1 || :
+%{_sbindir}/dkms build evdi/%{version} >> %{logfile} 2>&1 || :
+%{_sbindir}/dkms install evdi/%{version} >> %{logfile} 2>&1 || :
 
 # Trigger udev if devices are connected
 %{_bindir}/grep -lw 17e9 /sys/bus/usb/devices/*/idVendor | while IFS= read -r device; do
@@ -173,7 +176,7 @@ if [[ -n $drm_deps ]]; then
   echo -e "\nsoftdep evdi pre: $drm_deps" >> %{_sysconfdir}/modprobe.d/evdi.conf
 fi
 
-%{_bindir}/systemctl start displaylink-driver.service
+%{_bindir}/systemctl start displaylink-driver.service || :
 
 %files
 %license LICENSE
@@ -243,12 +246,18 @@ fi
 
 %preun
 %systemd_preun displaylink-driver.service
-%{_sbindir}/dkms remove evdi/%{version} --all --rpm_safe_upgrade >> %{logfile}
+%{_sbindir}/dkms remove evdi/%{version} --all --rpm_safe_upgrade >> %{logfile} 2>&1 || :
 
 %postun
 %systemd_postun_with_restart displaylink-driver.service
 
 %changelog
+* Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> 1.15.1-2
+- DKMS and starting the service can no longer fail the scriptlets. A failed
+  %%post failed the whole update (for example on an Easy Anti-Cheat kernel,
+  which already has kmod-evdi-signed), and a failed %%preun kept the old
+  package from being removed.
+
 * Tue Sep 15 2026 Crashdummy <crashdummy1337@proton.me> 1.15.1-1
 - Update evdi to 1.15.1 (blackscreen fix on ubuntu 26.04 with gnome)
 
