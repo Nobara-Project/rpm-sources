@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       30%{?dist}
+Release:       31%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -112,6 +112,18 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-31
+- Put a stale full EFI grub.cfg back to Fedora's chainload stub (from
+  nobara-core-packages#186 by jalsarraf0). grub2-mkconfig aimed at
+  /boot/efi/EFI/fedora/grub.cfg leaves firmware a menu that reads its own
+  grubenv, so the trial boot was never seen and every update, including
+  43 to 44 upgrades, rolled back (rpm-sources#704). The previous file is
+  kept as grub.cfg.nobara-updater.bak.
+- This is checked while preparing an update with automatic recovery. A
+  file the updater will not rewrite (a GRUB password, or a hand-written
+  menu) stops preparation with an explanation. Offline it only warns, so it
+  can never fail a finished update or stop a recovery.
+
 * Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-30
 - abandon-recovery no longer refuses when the interrupted update's prepared
   files are missing or changed, such as engine files that older updaters
