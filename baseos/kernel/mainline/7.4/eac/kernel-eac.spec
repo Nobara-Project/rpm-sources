@@ -6,7 +6,7 @@
 %global _sourcedir %(d="%{_sourcedir}"; [ -f "$d/genconfig.py" ] || d="$d/.."; cd "$d" && pwd)
 %global nobara_eac 1
 # Refuse to build from a kernel.spec this file wasn't generated from
-%global nobara_eac_base_sha256 29b69ff8eb9b3904793f63d405a3e45bc8e2c0e14ee4ce5677dd5d54b5fef096
+%global nobara_eac_base_sha256 b3da74cf64414e132d7d8811f5aba0628b346072cc7e967dde910c1f92cf9a49
 %if "%(f="%{_sourcedir}/kernel.spec"; [ -f "$f" ] && sha256sum "$f" | cut -c1-64 || echo %{nobara_eac_base_sha256})" != "%{nobara_eac_base_sha256}"
 %{error:../kernel.spec changed since kernel-eac.spec was generated: run ./update-eac-spec.sh}
 %endif
@@ -87,7 +87,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 202
+%define customver 203
 %endif
 
 Release:%{customver}%{?eactag}.nobara%{?dist}
@@ -181,6 +181,11 @@ Patch10: igc-disable-aspm-l1-asus-i226-v.patch
 # Not yet run on these cards.
 Patch11: hws-add-ahd-and-8521.patch
 Patch12: hws-uhd-audio-copy-path.patch
+
+# nouveau: channels for the video encoder, for hardware encoding with NVK and
+# VA-API. Not upstream: Mesa's nvk-zink-video-encode.patch uses the same number
+# (NOUVEAU_FIFO_ENGINE_NVENC, 0x400), so change both together
+Patch13: nouveau-nvenc-channels.patch
 
 # aarch64 patches
 Patch21: 0001-arm64-mm-Handle-alignment-faults.patch
@@ -542,6 +547,7 @@ patch -p1 -i %{PATCH9}
 patch -p1 -i %{PATCH10}
 patch -p1 -i %{PATCH11}
 patch -p1 -i %{PATCH12}
+patch -p1 -i %{PATCH13}
 
 # Apply aarch64 patches
 %ifarch aarch64
@@ -1281,6 +1287,10 @@ fi
 %files
 
 %changelog
+* Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 7.4.0-203
+- nouveau: allow allocating NVENC channels, for hardware video encoding with
+  NVK and VA-API (mesa 26.3.3-3)
+
 * Sat Dec 26 2026 LionHeartP <LionHeartP@proton.me> - 7.4.0-202
 - Update to new PKGBUILD
 - Adjust the Source URL to avoid being rate limited when fetching source 

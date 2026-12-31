@@ -1,0 +1,50 @@
+From: GloriousEggroll <gloriouseggroll@gmail.com>
+Date: Wed, 30 Dec 2026 17:30:00 -0700
+Subject: [PATCH] drm/nouveau: allow allocating NVENC channels via abi16
+
+Add NOUVEAU_FIFO_ENGINE_NVENC to the abi16 uAPI and accept it in
+channel allocation, mapping it to the NVENC engine runlist.
+
+nouveau already discovers the NVENC engines, puts them on a runlist and
+exposes the encoder classes through GSP-RM. The only missing piece was a
+way for userspace to ask for a channel on that runlist, as was added for
+NVDEC in commit 15dcf7609fc0 ("drm/nouveau: allow allocating NVDEC
+channels via abi16").
+
+The driver version is left alone. Userspace can detect support by trying
+the allocation, which fails with -ENOSYS on kernels without this change,
+and then creating the encoder class, which only exists with GSP-RM.
+
+Tested on an RTX 4060 (AD107): H.264 pictures encoded on such a channel
+decode without errors and match the encoder's own reconstruction.
+
+Assisted-by: LLM
+---
+ drivers/gpu/drm/nouveau/nouveau_abi16.c | 3 +++
+ include/uapi/drm/nouveau_drm.h          | 1 +
+ 2 files changed, 4 insertions(+)
+
+diff --git a/drivers/gpu/drm/nouveau/nouveau_abi16.c b/drivers/gpu/drm/nouveau/nouveau_abi16.c
+--- a/drivers/gpu/drm/nouveau/nouveau_abi16.c
++++ b/drivers/gpu/drm/nouveau/nouveau_abi16.c
+@@ -411,6 +411,9 @@ nouveau_abi16_ioctl_channel_alloc(ABI16_IOCTL_ARGS)
+ 			case NOUVEAU_FIFO_ENGINE_NVDEC:
+ 				engine = NV_DEVICE_HOST_RUNLIST_ENGINES_NVDEC;
+ 				break;
++			case NOUVEAU_FIFO_ENGINE_NVENC:
++				engine = NV_DEVICE_HOST_RUNLIST_ENGINES_NVENC;
++				break;
+ 			default:
+ 				return nouveau_abi16_put(abi16, -ENOSYS);
+ 			}
+diff --git a/include/uapi/drm/nouveau_drm.h b/include/uapi/drm/nouveau_drm.h
+--- a/include/uapi/drm/nouveau_drm.h
++++ b/include/uapi/drm/nouveau_drm.h
+@@ -90,6 +90,7 @@ struct drm_nouveau_getparam {
+ #define NOUVEAU_FIFO_ENGINE_BSP 0x08
+ #define NOUVEAU_FIFO_ENGINE_CE  0x30
+ #define NOUVEAU_FIFO_ENGINE_NVDEC 0x300
++#define NOUVEAU_FIFO_ENGINE_NVENC 0x400
+ 
+ struct drm_nouveau_channel_alloc {
+ 	__u32     fb_ctxdma_handle;
