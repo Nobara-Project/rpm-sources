@@ -1,0 +1,35 @@
+From d6534df1b807fe60595ee2087053f121b98ea035 Mon Sep 17 00:00:00 2001
+From: Kenneth Graunke <kenneth@whitecape.org>
+Date: Tue, 24 Nov 2026 16:23:03 -0800
+Subject: [PATCH] jay: Check TDR before the null render target write
+
+This is consistent with the path where we actually write render targets.
+
+A shader in Clair Obscur: Expedition 33's Verso's Drafts epilogue is
+being optimized down to: void main() { demote; } with no actual render
+target writes.  Using send instead of sendc causes GPU hangs.  Checking
+TDR is probably still necessary to retire pixels properly.
+
+Backport-to: 26.3
+Closes: https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16966
+Part-of: <https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/46526>
+(cherry picked from commit dc4d2685f2a7eebf62fd277f56fdc987f3d152d8)
+---
+ src/intel/compiler/jay/jay_from_nir.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/intel/compiler/jay/jay_from_nir.c b/src/intel/compiler/jay/jay_from_nir.c
+index 147fd27d4208..fa90b5f6fab9 100644
+--- a/src/intel/compiler/jay/jay_from_nir.c
++++ b/src/intel/compiler/jay/jay_from_nir.c
+@@ -4120,6 +4120,7 @@ jay_emit_eot(struct nir_to_jay_state *nj)
+             jay_UNDEF(b, dummy_pld[i]);
+          }
+ 
++         jay_CHECK_TDR(b);
+          jay_inst *send =
+             jay_SEND(b, .sfid = GEN_SFID_RENDER_CACHE,
+                      .msg_desc = desc | (ex_desc << 32), .nr_srcs = srcs,
+-- 
+GitLab
+

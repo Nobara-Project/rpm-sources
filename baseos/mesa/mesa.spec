@@ -73,8 +73,8 @@
 
 Name:           mesa
 Summary:        Mesa graphics libraries
-Version:        26.3.2
-Release:        1%{?dist}
+Version:        26.3.3
+Release:        2%{?dist}
 License:        MIT AND BSD-3-Clause AND SGI-B-2.0
 URL:            http://www.mesa3d.org
 
@@ -116,6 +116,12 @@ Patch31:        0001-ir3-avoid-isam-for-SSBO-loads-on-Adreno-X1-85.patch
 # with a sampling tranche instead, or EGL and Vulkan WSI ignore the feedback
 # and direct scanout breaks (regression with Mesa 26.3.1)
 Patch32:        wayland-dmabuf-v6-feedback-direct-scanout.patch
+
+# Upstream (mesa!47850, staging/26.3): the 26.3.3 backport "jay: Lower demote
+# to terminate unless the shader uses derivatives" hangs the GPU in ARC Raiders
+# on Xe2 (mesa#17452, rpm-sources#717)
+Patch33:        jay-avoid-lowering-helper-predication-in-more-cases.patch
+Patch34:        jay-check-tdr-before-the-null-render-target-write.patch
 
 BuildRequires:  meson >= 1.3.0
 BuildRequires:  gcc
@@ -764,6 +770,11 @@ ln -s libGLX_mesa.so.0 %{buildroot}%{_libdir}/libGLX_system.so.0
 %endif
 
 %changelog
+* Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 26.3.3-2
+- Update to 26.3.3
+- Backport two Jay fixes from mesa!47850 for GPU hangs on Intel Xe2 in
+  ARC Raiders (mesa#17452, rpm-sources#717)
+
 * Wed Dec 09 2026 LionHeartP <LionHeartP@proton.me> - 26.3.2-1
 - Update to 26.3.2
 - Disable d3d12 as it's useless for us and the extra ICDs cause issues
