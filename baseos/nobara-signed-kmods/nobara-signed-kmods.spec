@@ -54,9 +54,9 @@ print(table.concat(k, " "))}
 %global nvidia_epoch          3
 %global xone_version          0.6.2
 # baseos/xone's release: its version follows upstream, only the release goes up
-%global xone_release          5
+%global xone_release          6
 # Same fork commit as baseos/xone (xone_mtnet: both USB dongles on MediaTek's firmware, wake on wireless)
-%global xone_commit           a32c98b95d6735f1749f82ef5e7a2782ca059e3b
+%global xone_commit           1892bdf4be9c359ef20b013af941cbfcf8d03e1b
 %global openrazer_version     3.12.5
 # Terra's dkms-/akmod-hid-tmff2, -hid-fanatecff and -new-lg4ff
 %global tmff2_commit          d890a93105a0aa52028ac49282fa1b579e12566e

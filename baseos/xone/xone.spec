@@ -1,12 +1,12 @@
 %global _default_patch_fuzz 2
 %global debug_package %{nil}
 # Follow upstream's version, and only raise the release for changes to the fork
-%global rel 5
+%global rel 6
 # DKMS never rebuilds a version it already has, so its version has the release too
 %global dkms_version %{version}-%{rel}
 %global dkms_source_dir %{_usrsrc}/%{name}-%{dkms_version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit a32c98b95d6735f1749f82ef5e7a2782ca059e3b
+%global commit 1892bdf4be9c359ef20b013af941cbfcf8d03e1b
 
 Name:     xone
 Version:  0.6.2
@@ -121,6 +121,11 @@ dkms remove -m %{name} -v %{dkms_version} --all --rpm_safe_upgrade || :
 %{_libexecdir}/xone-mtnet-setup
 
 %changelog
+* Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2-6
+- xone_mtnet: send headset audio at an even pace, which fixes pops
+- Merge upstream master: authentication fixes for headsets and controllers that
+  didn't finish connecting, and a channel parameter for xone_dongle
+
 * Wed Dec 30 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2-5
 - Build with XONE_MTNET=1: the fork now defaults to xone_dongle, this keeps all
   the dongles on xone_mtnet
