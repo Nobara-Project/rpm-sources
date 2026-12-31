@@ -4,7 +4,7 @@
 
 Name:           nvidia-kmod-common
 Version:        615.78.08
-Release:        1%{?dist}
+Release:        4%{?dist}
 Summary:        Common file for NVIDIA's proprietary driver kernel modules
 Epoch:          3
 License:        NVIDIA License

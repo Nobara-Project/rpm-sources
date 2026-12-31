@@ -1,6 +1,6 @@
 Name:           nvidia-settings
 Version:        615.78.08
-Release:        1%{?dist}
+Release:        4%{?dist}
 Summary:        Configure the NVIDIA graphics driver
 Epoch:          3
 License:        GPLv2+

@@ -1,6 +1,6 @@
 Name:           nvidia-modprobe
 Version:        615.78.08
-Release:        1%{?dist}
+Release:        4%{?dist}
 Summary:        NVIDIA kernel module loader
 Epoch:          3
 License:        GPLv2+

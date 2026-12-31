@@ -8,7 +8,7 @@
 
 Name:           nvidia-kmod
 Version:        615.78.08
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        NVIDIA display driver kernel module
 Epoch:          3
 License:        NVIDIA License
