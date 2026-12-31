@@ -1,0 +1,168 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dave Airlie <airlied@redhat.com>
+Date: Sat, 25 Jul 2026 00:59:12 -0300
+Subject: [PATCH 1/3] drm/nouveau: allow allocating NVDEC channels via abi16
+
+commit 15dcf7609fc04b9b13faf921f40d98491404dbf0 upstream.
+
+Add NOUVEAU_FIFO_ENGINE_NVDEC to the abi16 uAPI and accept it in
+channel allocation, mapping it to the NVDEC engine runlist.
+
+Skip the Turing copy-engine workaround object for NVDEC channels: the
+copy engines are not part of the NVDEC runlist, so the workaround
+object cannot be instantiated on such channels (and is not needed
+there).
+
+This is required for NVK to implement Vulkan Video H.264 decode on top
+of the NVDEC engine:
+
+  https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/31867
+
+Reviewed-by: Daniel Almeida <daniel.almeida@collabora.com>
+Signed-off-by: Dave Airlie <airlied@redhat.com>
+Link: https://patch.msgid.link/20260725035912.1016464-1-daniel.almeida@collabora.com
+[ 6.18: the driver version is left at 1.4.0 on purpose. Upstream raises it
+  from 1.4.2 to 1.4.3 here, but 1.4.1 and 1.4.2 stand for variable page
+  sizes, compression and race fixes that 6.18 does not have, and userspace
+  relies on that. Userspace has to detect the channels by allocating one. ]
+---
+ drivers/gpu/drm/nouveau/nouveau_abi16.c | 14 ++++++++++----
+ include/uapi/drm/nouveau_drm.h          |  1 +
+ 2 files changed, 11 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/gpu/drm/nouveau/nouveau_abi16.c b/drivers/gpu/drm/nouveau/nouveau_abi16.c
+index a067c72..ffc024d 100644
+--- a/drivers/gpu/drm/nouveau/nouveau_abi16.c
++++ b/drivers/gpu/drm/nouveau/nouveau_abi16.c
+@@ -379,6 +379,9 @@ nouveau_abi16_ioctl_channel_alloc(ABI16_IOCTL_ARGS)
+ 			case NOUVEAU_FIFO_ENGINE_CE:
+ 				engine = NV_DEVICE_HOST_RUNLIST_ENGINES_CE;
+ 				break;
++			case NOUVEAU_FIFO_ENGINE_NVDEC:
++				engine = NV_DEVICE_HOST_RUNLIST_ENGINES_NVDEC;
++				break;
+ 			default:
+ 				return nouveau_abi16_put(abi16, -ENOSYS);
+ 			}
+@@ -456,10 +459,13 @@ nouveau_abi16_ioctl_channel_alloc(ABI16_IOCTL_ARGS)
+ 			goto done;
+ 		break;
+ 	case NV_DEVICE_INFO_V0_TURING:
+-		ret = nvif_object_ctor(&chan->chan->user, "abi16CeWar", 0, TURING_DMA_COPY_A,
+-				       NULL, 0, &chan->ce);
+-		if (ret)
+-			goto done;
++		if (engine != NV_DEVICE_HOST_RUNLIST_ENGINES_NVDEC) {
++			ret = nvif_object_ctor(&chan->chan->user, "abi16CeWar",
++					       0, TURING_DMA_COPY_A, NULL, 0,
++					       &chan->ce);
++			if (ret)
++				goto done;
++		}
+ 		break;
+ 	default:
+ 		break;
+diff --git a/include/uapi/drm/nouveau_drm.h b/include/uapi/drm/nouveau_drm.h
+index dd87f8f..1cb3d4d 100644
+--- a/include/uapi/drm/nouveau_drm.h
++++ b/include/uapi/drm/nouveau_drm.h
+@@ -89,6 +89,7 @@ struct drm_nouveau_getparam {
+ #define NOUVEAU_FIFO_ENGINE_PPP 0x04
+ #define NOUVEAU_FIFO_ENGINE_BSP 0x08
+ #define NOUVEAU_FIFO_ENGINE_CE  0x30
++#define NOUVEAU_FIFO_ENGINE_NVDEC 0x300
+ 
+ struct drm_nouveau_channel_alloc {
+ 	__u32     fb_ctxdma_handle;
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Mary Guillemard <mary@mary.zone>
+Date: Wed, 7 Oct 2026 16:30:15 +0200
+Subject: [PATCH 2/3] drm/nouveau: Skip the Turing CE workaround object for
+ non-GR channels
+
+commit 6ccf996a0dec1852dab94ad865f27b4904750e12 upstream.
+
+This workaround is here for the old Gallium driver and predate async CE
+and NVDEC.  Instead of only skipping it for NVDEC, let's only apply it
+in case of GR channels.
+
+This should make async CE work properly on Turing by stopping the assign
+of a GRCE. (here CE0)
+
+Signed-off-by: Mary Guillemard <mary@mary.zone>
+Reviewed-by: Lyude Paul <lyude@redhat.com>
+Reviewed-by: Daniel Almeida <daniel.almeida@collabora.com>
+Signed-off-by: Lyude Paul <lyude@redhat.com>
+Link: https://patch.msgid.link/20261007-turing-async-ce-fix-v1-1-12ee6ccd1a3c@mary.zone
+---
+ drivers/gpu/drm/nouveau/nouveau_abi16.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/nouveau/nouveau_abi16.c b/drivers/gpu/drm/nouveau/nouveau_abi16.c
+index ffc024d..4512b1e 100644
+--- a/drivers/gpu/drm/nouveau/nouveau_abi16.c
++++ b/drivers/gpu/drm/nouveau/nouveau_abi16.c
+@@ -459,7 +459,7 @@ nouveau_abi16_ioctl_channel_alloc(ABI16_IOCTL_ARGS)
+ 			goto done;
+ 		break;
+ 	case NV_DEVICE_INFO_V0_TURING:
+-		if (engine != NV_DEVICE_HOST_RUNLIST_ENGINES_NVDEC) {
++		if (engine == NV_DEVICE_HOST_RUNLIST_ENGINES_GR) {
+ 			ret = nvif_object_ctor(&chan->chan->user, "abi16CeWar",
+ 					       0, TURING_DMA_COPY_A, NULL, 0,
+ 					       &chan->ce);
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: GloriousEggroll <gloriouseggroll@gmail.com>
+Date: Wed, 30 Dec 2026 17:30:00 -0700
+Subject: [PATCH 3/3] drm/nouveau: allow allocating NVENC channels via abi16
+
+Add NOUVEAU_FIFO_ENGINE_NVENC to the abi16 uAPI and accept it in
+channel allocation, mapping it to the NVENC engine runlist.
+
+nouveau already discovers the NVENC engines, puts them on a runlist and
+exposes the encoder classes through GSP-RM. The only missing piece was a
+way for userspace to ask for a channel on that runlist, as was added for
+NVDEC in commit 15dcf7609fc0 ("drm/nouveau: allow allocating NVDEC
+channels via abi16").
+
+The driver version is left alone. Userspace can detect support by trying
+the allocation, which fails with -ENOSYS on kernels without this change,
+and then creating the encoder class, which only exists with GSP-RM.
+
+Tested on an RTX 4060 (AD107): H.264 pictures encoded on such a channel
+decode without errors and match the encoder's own reconstruction.
+
+Assisted-by: LLM
+---
+ drivers/gpu/drm/nouveau/nouveau_abi16.c | 3 +++
+ include/uapi/drm/nouveau_drm.h          | 1 +
+ 2 files changed, 4 insertions(+)
+
+diff --git a/drivers/gpu/drm/nouveau/nouveau_abi16.c b/drivers/gpu/drm/nouveau/nouveau_abi16.c
+index 4512b1e..653252d 100644
+--- a/drivers/gpu/drm/nouveau/nouveau_abi16.c
++++ b/drivers/gpu/drm/nouveau/nouveau_abi16.c
+@@ -382,6 +382,9 @@ nouveau_abi16_ioctl_channel_alloc(ABI16_IOCTL_ARGS)
+ 			case NOUVEAU_FIFO_ENGINE_NVDEC:
+ 				engine = NV_DEVICE_HOST_RUNLIST_ENGINES_NVDEC;
+ 				break;
++			case NOUVEAU_FIFO_ENGINE_NVENC:
++				engine = NV_DEVICE_HOST_RUNLIST_ENGINES_NVENC;
++				break;
+ 			default:
+ 				return nouveau_abi16_put(abi16, -ENOSYS);
+ 			}
+diff --git a/include/uapi/drm/nouveau_drm.h b/include/uapi/drm/nouveau_drm.h
+index 1cb3d4d..c7d829f 100644
+--- a/include/uapi/drm/nouveau_drm.h
++++ b/include/uapi/drm/nouveau_drm.h
+@@ -90,6 +90,7 @@ struct drm_nouveau_getparam {
+ #define NOUVEAU_FIFO_ENGINE_BSP 0x08
+ #define NOUVEAU_FIFO_ENGINE_CE  0x30
+ #define NOUVEAU_FIFO_ENGINE_NVDEC 0x300
++#define NOUVEAU_FIFO_ENGINE_NVENC 0x400
+ 
+ struct drm_nouveau_channel_alloc {
+ 	__u32     fb_ctxdma_handle;

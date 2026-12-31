@@ -61,10 +61,13 @@ Name: kernel
 Summary: The Linux Kernel with Cachyos and Nobara Patches
 
 %define _basekver 6.18
-%define _stablekver 66
+%define _stablekver 71
+# The stable release CachyOS has tagged. While that is behind _stablekver,
+# Patch1 brings its tree up to date
+%define _cachykver 70
 %define _PKGBUILD 1
 %define _rcver rc7
-%define _tarkver %{_basekver}.%{_stablekver}
+%define _tarkver %{_basekver}.%{_cachykver}
 %if 0%{?_is_rc}
 %define _tarkver %{_basekver}-%{_rcver}
 %endif
@@ -74,7 +77,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 202
+%define customver 200
 %endif
 
 Release:%{customver}.lts%{?eactag}.nobara%{?dist}
@@ -113,6 +116,11 @@ Source8: framework-ptl-backports.md
 
 # https://fedoraproject.org/wiki/Changes/EncourageI686LeafRemoval
 ExcludeArch:    %{ix86}
+
+# kernel.org's patch-6.18.70-71, fitted to CachyOS's tree (its BBR3 changes the
+# same lines in net/ipv4/tcp_minisocks.c). Drop it, and set _cachykver, when
+# CachyOS tags 6.18.71 or later
+Patch1: cachyos-6.18.70-to-6.18.71.patch
 
 Patch0: resolve-btfids-kfunc-tags-backport.patch
 
@@ -165,7 +173,7 @@ Patch15: 0002-Bluetooth-btintel_pcie-refresh-state-on-timeout.patch
 # https://www.spinics.net/lists/netdev/msg1121863.html
 Patch16: igc-disable-aspm-l1-asus-i226-v.patch
 
-# Framework Laptop 13 Pro / Intel Panther Lake backports for 6.18.66.
+# Framework Laptop 13 Pro / Intel Panther Lake backports for 6.18.71.
 # Framework currently specifies 6.19 minimum and recommends 7.0+; these are
 # targeted backports, not a claim of full 7.1 feature parity or certification.
 # https://frame.work/laptop13pro?tab=linux
@@ -187,7 +195,7 @@ Patch32: perf-intel-cstate-panther-lake.patch
 # https://github.com/torvalds/linux/commit/169934ba2b73f07df59c3371acdc26f45eb99c5e
 Patch33: intel-tcc-cooling-panther-lake.patch
 # Hybrid energy model: distinguish LP-E/E/P cores by CPU type and L3 cache.
-# The CPU-type helper prerequisite is already present in CachyOS 6.18.66.
+# The CPU-type helper prerequisite is already present in CachyOS 6.18.70.
 # https://github.com/torvalds/linux/commit/c17add73498245bd94cb8a05345c73366606e671
 # https://github.com/torvalds/linux/commit/d852b6f67b71dd22cd2af8ee29306eccbd6c06bf
 Patch34: intel-pstate-hybrid-l3-helper.patch
@@ -212,6 +220,11 @@ Patch39: hws-backport-from-7.3.patch
 Patch40: hws-upstream-fixes.patch
 Patch41: hws-add-ahd-and-8521.patch
 Patch42: hws-uhd-audio-copy-path.patch
+
+# nouveau: channels for the video decoder (from 7.3) and encoder (ours,
+# as in mainline), for hardware video with NVK and VA-API. The driver version
+# stays at 1.4.0, so Mesa needs nvk-video-without-version.patch to use them
+Patch43: nouveau-video-channels.patch
 
 # aarch64 patches
 Patch20: 0001-arm64-mm-Handle-alignment-faults.patch
@@ -561,6 +574,9 @@ analysing the logical and timing behavior of Linux.
 %prep
 %setup -q -n linux-cachyos-%{_tarkver}-%{_PKGBUILD}
 
+# Update to the current stable release, before anything else
+patch -p1 -i %{PATCH1}
+
 patch -p1 -i %{PATCH0}
 
 # CachyOS Handheld patch
@@ -594,6 +610,7 @@ patch -p1 -i %{PATCH39}
 patch -p1 -i %{PATCH40}
 patch -p1 -i %{PATCH41}
 patch -p1 -i %{PATCH42}
+patch -p1 -i %{PATCH43}
 
 # Apply aarch64 patches
 %ifarch aarch64
@@ -1321,6 +1338,13 @@ fi
 %files
 
 %changelog
+* Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 6.18.71-200
+- Update to 6.18.71: CachyOS 6.18.70-1 with kernel.org's update from 6.18.70
+  (Patch1), as CachyOS has not tagged 6.18.71
+- nouveau: allow allocating NVDEC and NVENC channels, for hardware video
+  decoding and encoding with NVK and VA-API (needs mesa 26.3.3-4)
+- linux-surface: drop the Ice Lake touch controller ID, in 6.18 since 6.18.68
+
 * Sat Dec 12 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 6.18.66-202
 - Steam Deck OLED: internal speakers and microphone work again. The handheld
   patch still swapped the ACP DMIC and BT back-end IDs, and 6.18 stable now
