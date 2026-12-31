@@ -32,8 +32,8 @@
 # installed, and that module requires the exact nvidia-kmod-common version,
 # so an installed kernel left with old modules blocks the driver update.
 %global kernels_mainline %{lua:
-local k = {"7.3.4-202", "7.3.5-200", "7.3.6-200", "7.3.7-200", "7.3.7-201", 
-           "7.3.8-200", "7.3.8-201", "7.3.9-200", "7.3.10-200"}
+local k = {"7.3.5-200", "7.3.6-200", "7.3.7-200", "7.3.7-201", "7.3.8-200",
+           "7.3.8-201", "7.3.9-200", "7.3.10-200", "7.4.0-202"}
 for i, v in ipairs(k) do k[i] = v .. ".eac.nobara" .. rpm.expand("%{?dist}.%{_target_cpu}") end
 print(table.concat(k, " "))}
 %global kernels_lts %{lua:
@@ -390,6 +390,7 @@ find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 * Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> - 1-32
 - nvidia-prod: add NVIDIA/open-gpu-kernel-modules#1542, matching
   nvidia/prod/620.85.02/kmod 3:620.85.02-2 (rpm-sources#712)
+- Mainline kernels: drop 7.3.4-202, add 7.4.0-202 (from rpm-sources#720)
 
 * Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 1-31
 - xone: version 0.6.2 (fork a32c98b), matching baseos/xone 0.6.2-5, built with
