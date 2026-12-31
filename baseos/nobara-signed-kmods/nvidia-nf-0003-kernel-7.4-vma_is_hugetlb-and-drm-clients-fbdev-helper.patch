@@ -1,0 +1,159 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Nobara Project <support@nobaraproject.org>
+Date: Thu, 31 Dec 2026 00:00:00 +0000
+Subject: [PATCH] Build 615.78.08 on Linux 7.4
+
+Backported from 620.85.02:
+- is_vm_hugetlb_page() was renamed to vma_is_hugetlb() (f4e6fe618ad6, v7.4):
+  add the vma_is_hugetlb conftest and nv_vma_is_hugetlb(), and spell out
+  VM_SPECIAL in uvm_hmm_must_use_sysmem(), which nvidia-uvm can no longer use.
+- drm_fb_helper.h moved to drm/clients/drm_fbdev_helper.h: add the header
+  presence test and use it in nvidia-drm and the fbdev conftests.
+---
+diff --git a/kernel-open/conftest.sh b/kernel-open/conftest.sh
+index fcb7876..abc9be6 100755
+--- a/kernel-open/conftest.sh
++++ b/kernel-open/conftest.sh
+@@ -561,6 +561,23 @@ compile_test() {
+             compile_check_conftest "$CODE" "NV_SYSFS_SLAB_UNLINK_PRESENT" "" "functions"
+         ;;
+ 
++        vma_is_hugetlb)
++            #
++            # Determine if the vma_is_hugetlb() function is present.
++            #
++            # Renamed from is_vm_hugetlb_page to vma_is_hugetlb by commit
++            # f4e6fe618ad6 ("mm: rename is_vm_hugetlb_page() to vma_is_hugetlb()") in
++            # v7.4 (2026-09-20).
++            #
++            CODE="
++            #include <linux/hugetlb.h>
++            void conftest_vma_is_hugetlb(void) {
++                vma_is_hugetlb();
++            }"
++
++            compile_check_conftest "$CODE" "NV_VMA_IS_HUGETLB_PRESENT" "" "functions"
++        ;;
++
+         list_is_first)
+             #
+             # Determine if the list_is_first() function is present.
+@@ -4450,7 +4467,11 @@ compile_test() {
+             # in v6.11.
+             #
+             CODE="
++            #if defined(NV_DRM_CLIENTS_DRM_FBDEV_HELPER_H_PRESENT)
++            #include <drm/clients/drm_fbdev_helper.h>
++            #else
+             #include <drm/drm_fb_helper.h>
++            #endif
+             #if defined(NV_DRM_DRM_FBDEV_GENERIC_H_PRESENT)
+             #include <drm/drm_fbdev_generic.h>
+             #endif
+@@ -4470,7 +4491,11 @@ compile_test() {
+             # 1000634477d8 ("drm/fbdev-ttm:Convert to client-setup") in v6.13.
+             #
+             CODE="
++            #if defined(NV_DRM_CLIENTS_DRM_FBDEV_HELPER_H_PRESENT)
++            #include <drm/clients/drm_fbdev_helper.h>
++            #else
+             #include <drm/drm_fb_helper.h>
++            #endif
+             #if defined(NV_DRM_DRM_FBDEV_TTM_H_PRESENT)
+             #include <drm/drm_fbdev_ttm.h>
+             #endif
+@@ -4492,7 +4517,11 @@ compile_test() {
+             # in linux-next b86711c6d6e2.
+             #
+             CODE="
++            #if defined(NV_DRM_CLIENTS_DRM_FBDEV_HELPER_H_PRESENT)
++            #include <drm/clients/drm_fbdev_helper.h>
++            #else
+             #include <drm/drm_fb_helper.h>
++            #endif
+             #if defined(NV_DRM_DRM_CLIENT_SETUP_H_PRESENT)
+             #include <drm/drm_client_setup.h>
+             #elif defined(NV_DRM_CLIENTS_DRM_CLIENT_SETUP_H_PRESENT)
+diff --git a/kernel-open/header-presence-tests.mk b/kernel-open/header-presence-tests.mk
+index 462b038..1459d0f 100644
+--- a/kernel-open/header-presence-tests.mk
++++ b/kernel-open/header-presence-tests.mk
+@@ -14,6 +14,7 @@ NV_HEADER_PRESENCE_TESTS = \
+   drm/drm_client_setup.h \
+   drm/drm_probe_helper.h \
+   drm/clients/drm_client_setup.h \
++  drm/clients/drm_fbdev_helper.h \
+   dt-bindings/interconnect/tegra_icc_id.h \
+   generated/autoconf.h \
+   generated/compile.h \
+diff --git a/kernel-open/nvidia-drm/nvidia-drm-drv.c b/kernel-open/nvidia-drm/nvidia-drm-drv.c
+index 64df8c0..8d25e21 100644
+--- a/kernel-open/nvidia-drm/nvidia-drm-drv.c
++++ b/kernel-open/nvidia-drm/nvidia-drm-drv.c
+@@ -64,8 +64,12 @@
+ #endif
+ 
+ #if defined(NV_DRM_FBDEV_AVAILABLE)
++#if defined(NV_DRM_CLIENTS_DRM_FBDEV_HELPER_H_PRESENT)
++#include <drm/clients/drm_fbdev_helper.h>
++#else
+ #include <drm/drm_fb_helper.h>
+ #endif
++#endif
+ 
+ #if defined(NV_DRM_DRM_CLIENT_SETUP_H_PRESENT)
+ #include <drm/drm_client_setup.h>
+diff --git a/kernel-open/nvidia-uvm/nvidia-uvm.Kbuild b/kernel-open/nvidia-uvm/nvidia-uvm.Kbuild
+index 6883f70..d090c5c 100644
+--- a/kernel-open/nvidia-uvm/nvidia-uvm.Kbuild
++++ b/kernel-open/nvidia-uvm/nvidia-uvm.Kbuild
+@@ -56,6 +56,7 @@ NV_CONFTEST_FUNCTION_COMPILE_TESTS += for_each_sgtable_dma_page
+ NV_CONFTEST_FUNCTION_COMPILE_TESTS += folio_test_swapcache
+ NV_CONFTEST_FUNCTION_COMPILE_TESTS += page_pgmap
+ NV_CONFTEST_FUNCTION_COMPILE_TESTS += iommu_is_dma_domain
++NV_CONFTEST_FUNCTION_COMPILE_TESTS += vma_is_hugetlb
+ 
+ NV_CONFTEST_TYPE_COMPILE_TESTS += mmu_notifier_ops_arch_invalidate_secondary_tlbs
+ NV_CONFTEST_TYPE_COMPILE_TESTS += migrate_vma_added_flags
+diff --git a/kernel-open/nvidia-uvm/uvm_hmm.c b/kernel-open/nvidia-uvm/uvm_hmm.c
+index 0efafef..9f3410b 100644
+--- a/kernel-open/nvidia-uvm/uvm_hmm.c
++++ b/kernel-open/nvidia-uvm/uvm_hmm.c
+@@ -94,6 +94,18 @@ static __always_inline bool nv_PageSwapCache(struct page *page)
+ #endif
+ }
+ 
++// The function is_vm_hugetlb_page() was renamed to vma_is_hugetlb() after
++// f4e6fe618ad6 ("mm: rename is_vm_hugetlb_page() to vma_is_hugetlb()") in
++// v7.4-rc1.
++static __always_inline bool nv_vma_is_hugetlb(struct vm_area_struct *vma)
++{
++#if defined(NV_VMA_IS_HUGETLB_PRESENT)
++    return vma_is_hugetlb(vma);
++#else
++    return is_vm_hugetlb_page(vma);
++#endif
++}
++
+ typedef struct
+ {
+     uvm_processor_id_t processor_id;
+@@ -4032,14 +4044,14 @@ bool uvm_hmm_must_use_sysmem(uvm_va_block_t *va_block,
+     if (vma_has_cow_sharing(vma))
+         return true;
+ 
+-    // migrate_vma_setup() can't migrate VM_SPECIAL so we have to force GPU
+-    // remote mapping.
++    // migrate_vma_setup() can't migrate non-mergable, non-mlockable VMAs
++    // so we have to force GPU remote mapping.
+     // TODO: Bug 3660968: add support for file-backed migrations.
+     // TODO: Bug 3368756: add support for transparent huge page migrations.
+     return !vma_is_anonymous(vma) ||
+-           (vma->vm_flags & VM_SPECIAL) ||
++           (vma->vm_flags & (VM_IO | VM_DONTEXPAND | VM_PFNMAP | VM_MIXEDMAP)) ||
+            vma_is_dax(vma) ||
+-           is_vm_hugetlb_page(vma);
++           nv_vma_is_hugetlb(vma);
+ }
+ 
+ #endif // UVM_IS_CONFIG_HMM()

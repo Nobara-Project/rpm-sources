@@ -8,7 +8,7 @@
 
 Name:           nvidia-kmod
 Version:        615.78.08
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        NVIDIA display driver kernel module
 Epoch:          3
 License:        NVIDIA License
@@ -19,6 +19,8 @@ Source0:        https://github.com/NVIDIA/open-gpu-kernel-modules/archive/refs/t
 # Anatase patches adopted by negativo17/dkms-nvidia at a367d0d0.
 Patch0:         0001-nvidia-control-tunneled-PCIe-speed-during-active-epochs.patch
 Patch1:         0002-add-CEC-support-via-DP-to-HDMI-dongles.patch
+# Linux 7.4 compatibility, from 620.85.02
+Patch2:         0003-kernel-7.4-vma_is_hugetlb-and-drm-clients-fbdev-helper.patch
 
 # The run file contains precompiled C++ code for the open modules:
 #   kernel-open/nvidia/nv-kernel.o_binary
@@ -72,6 +74,10 @@ done
 %{?akmod_install}
 
 %changelog
+* Thu Dec 31 2026 Nobara Project <contact@nobaraproject.org> - 3:615.78.08-2
+- Build on Linux 7.4: backport the vma_is_hugetlb() and
+  drm/clients/drm_fbdev_helper.h compatibility from 620.85.02.
+
 * Sat Oct 03 2026 Nobara Project <contact@nobaraproject.org> - 3:615.71.09-4
 - Add Anatase's tunneled PCIe link-speed control and DisplayPort-to-HDMI CEC support.
 

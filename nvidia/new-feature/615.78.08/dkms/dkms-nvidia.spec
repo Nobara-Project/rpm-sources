@@ -4,7 +4,7 @@
 
 Name:           dkms-%{dkms_name}
 Version:        615.78.08
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        NVIDIA display driver kernel module
 Epoch:          3
 License:        NVIDIA License
@@ -16,6 +16,8 @@ Source1:        %{name}.conf
 # Anatase patches adopted by negativo17/dkms-nvidia at a367d0d0.
 Patch0:         0001-nvidia-control-tunneled-PCIe-speed-during-active-epochs.patch
 Patch1:         0002-add-CEC-support-via-DP-to-HDMI-dongles.patch
+# Linux 7.4 compatibility, from 620.85.02
+Patch2:         0003-kernel-7.4-vma_is_hugetlb-and-drm-clients-fbdev-helper.patch
 
 BuildRequires:  sed
 
@@ -104,6 +106,10 @@ dkms remove -m %{dkms_name} -v %{version} --all --rpm_safe_upgrade --directive p
 %{_usrsrc}/%{dkms_name}-%{version}
 
 %changelog
+* Thu Dec 31 2026 Nobara Project <contact@nobaraproject.org> - 3:615.78.08-2
+- Build on Linux 7.4: backport the vma_is_hugetlb() and
+  drm/clients/drm_fbdev_helper.h compatibility from 620.85.02.
+
 * Sat Oct 03 2026 Nobara Project <contact@nobaraproject.org> - 3:615.71.09-4
 - Add Anatase's tunneled PCIe link-speed control and DisplayPort-to-HDMI CEC support.
 

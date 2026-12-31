@@ -133,6 +133,7 @@ Patch104:       nvidia-prod-0005-fix-keep-the-VirtualMemory-in-DevMemoryTable-wh
 # Same patches as nvidia/new-feature/<version>/kmod
 Patch200:       nvidia-nf-0001-nvidia-control-tunneled-PCIe-speed-during-active-epochs.patch
 Patch201:       nvidia-nf-0002-add-CEC-support-via-DP-to-HDMI-dongles.patch
+Patch202:       nvidia-nf-0003-kernel-7.4-vma_is_hugetlb-and-drm-clients-fbdev-helper.patch
 # Same patches as baseos/xone and baseos/openrazer
 Patch300:       xone-0002-fix-wired-usb-reset-race-condition.patch
 Patch500:       openrazer-device-support.patch
@@ -304,7 +305,7 @@ echo 'obj-m := system76-io.o system76-thelio-io.o' > system76-io/Kbuild
 # The same options as rpm's %%patch, so the patches apply as in their own specs
 apply() { %{__patch} -p1 -s --fuzz=2 --no-backup-if-mismatch -f -d "$1" -i "$2"; }
 for p in %{P:100} %{P:101} %{P:102} %{P:103} %{P:104}; do apply nvidia-prod $p; done
-for p in %{P:200} %{P:201}; do apply nvidia-nf $p; done
+for p in %{P:200} %{P:201} %{P:202}; do apply nvidia-nf $p; done
 apply xone %{P:300}
 apply openrazer %{P:500}
 apply openrazer %{P:501}
@@ -391,6 +392,8 @@ find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 - nvidia-prod: add NVIDIA/open-gpu-kernel-modules#1542, matching
   nvidia/prod/620.85.02/kmod 3:620.85.02-2 (rpm-sources#712)
 - Mainline kernels: drop 7.3.4-202, add 7.4.0-202 (from rpm-sources#720)
+- nvidia-nf: build on Linux 7.4, matching nvidia/new-feature/615.78.08/kmod
+  3:615.78.08-2
 
 * Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 1-31
 - xone: version 0.6.2 (fork a32c98b), matching baseos/xone 0.6.2-5, built with
