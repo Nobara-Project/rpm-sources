@@ -6,7 +6,7 @@
 %global dkms_version %{version}-%{rel}
 %global dkms_source_dir %{_usrsrc}/%{name}-%{dkms_version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit a84be38e59006ed14c95378c3994deebe1cb0525
+%global commit a32c98b95d6735f1749f82ef5e7a2782ca059e3b
 
 Name:     xone
 Version:  0.6.2
