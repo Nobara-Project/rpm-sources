@@ -23,7 +23,7 @@
 Name:		grub2
 Epoch:		1
 Version:	2.12
-Release:	68%{?dist}
+Release:	69%{?dist}
 Summary:	Bootloader with support for Linux, Multiboot and more
 License:	GPL-3.0-or-later
 URL:		http://www.gnu.org/software/grub/
@@ -671,6 +671,14 @@ fi
 %endif
 
 %changelog
+* Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 2.12-69
+- With Secure Boot on, start chainloaded EFI programs through shim's image
+  loader protocol (shim 16 and later), so they get their own image handle
+  and device path, as with upstream GRUB 2.14. Windows Boot Manager could
+  hang at "Booting 'Windows'" when GRUB started it with its own handle
+  (rpm-sources#709). shim still verifies the image; without the protocol,
+  or if shim refuses the image, GRUB falls back to its previous loader.
+
 * Mon Nov 16 2026 Nobara Project <support@nobaraproject.org> - 2.12-68
 - grub2-esp-update: stop copying the grub.cfg stub from the package's EFI
   directory to the ESP. That stub is generated when the package is installed,

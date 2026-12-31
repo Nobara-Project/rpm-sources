@@ -1,0 +1,134 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Nobara Project <support@nobaraproject.org>
+Date: Wed, 30 Dec 2026 00:00:00 +0000
+Subject: [PATCH] loader/efi/chainloader: start images through shim's image
+ loader protocol
+
+With Secure Boot on, Fedora's chainloader runs the image with
+handle_image(): it loads the PE file itself and calls the entry point with
+GRUB's own image handle, so LOADED_IMAGE_DEVICE_PATH still points at
+shimx64.efi. Windows Boot Manager can hang that way at "Booting 'Windows'"
+(Nobara-Project/rpm-sources#709).
+
+shim 16 provides an image loader protocol. When it is present, load and
+start the image through it, so the image gets its own handle and device
+path, as with upstream GRUB 2.14 (1b9a84e63, ed7e053a3). shim still verifies
+the image against db, dbx, MOK and SBAT. If the protocol is missing or shim
+refuses the image, fall back to handle_image() as before.
+
+The Linux loader and the shim_lock verifier are unchanged.
+---
+diff --git a/grub-core/loader/efi/chainloader.c b/grub-core/loader/efi/chainloader.c
+index a004020..ced7cb2 100644
+--- a/grub-core/loader/efi/chainloader.c
++++ b/grub-core/loader/efi/chainloader.c
+@@ -900,6 +900,96 @@ grub_load_image(grub_efi_device_path_t *file_path, void *boot_image,
+   return 0;
+ }
+ 
++/*
++ * shim's image loader protocol (shim 16 and later). The member order is
++ * shim's: load_image, start_image, exit, unload_image. GRUB's own
++ * grub_efi_loader_t has no exit member, so it cannot be used here.
++ */
++#define GRUB_EFI_SHIM_IMAGE_LOADER_GUID \
++  { 0x1f492041, 0xfadb, 0x4e59, \
++    { 0x9e, 0x57, 0x7c, 0xaf, 0xe7, 0x3a, 0x55, 0xab } \
++  }
++
++struct grub_efi_shim_image_loader
++{
++  grub_efi_status_t (__grub_efi_api *load_image) (grub_efi_boolean_t boot_policy,
++						  grub_efi_handle_t parent_image_handle,
++						  grub_efi_device_path_t *file_path,
++						  void *source_buffer,
++						  grub_efi_uintn_t source_size,
++						  grub_efi_handle_t *image_handle);
++  grub_efi_status_t (__grub_efi_api *start_image) (grub_efi_handle_t image_handle,
++						   grub_efi_uintn_t *exit_data_size,
++						   grub_efi_char16_t **exit_data);
++  grub_efi_status_t (__grub_efi_api *exit) (grub_efi_handle_t image_handle,
++					    grub_efi_status_t exit_status,
++					    grub_efi_uintn_t exit_data_size,
++					    grub_efi_char16_t *exit_data);
++  grub_efi_status_t (__grub_efi_api *unload_image) (grub_efi_handle_t image_handle);
++};
++typedef struct grub_efi_shim_image_loader grub_efi_shim_image_loader_t;
++
++/*
++ * Load and start the image through shim's image loader protocol, so it runs
++ * with its own image handle and LOADED_IMAGE_DEVICE_PATH, as with GRUB 2.14
++ * and later. handle_image() runs it with GRUB's handle, and Windows Boot
++ * Manager can hang that way. shim still verifies the image against db, dbx,
++ * MOK and SBAT.
++ *
++ * Returns 0 if the image was not started (no protocol, or shim refused it),
++ * so the caller can fall back to handle_image() as before.
++ */
++static int
++shim_loader_boot (struct grub_secureboot_chainloader_context *load_context)
++{
++  static grub_guid_t guid = GRUB_EFI_SHIM_IMAGE_LOADER_GUID;
++  grub_efi_shim_image_loader_t *loader;
++  grub_efi_loaded_image_t *loaded_image;
++  grub_efi_handle_t handle = NULL;
++  grub_efi_status_t status;
++  grub_efi_uintn_t exit_data_size = 0;
++  grub_efi_char16_t *exit_data = NULL;
++
++  loader = grub_efi_locate_protocol (&guid, NULL);
++  if (loader == NULL)
++    return 0;
++
++  status = loader->load_image (0, grub_efi_image_handle, load_context->file_path,
++			       (void *) (grub_addr_t) load_context->address,
++			       load_context->fsize, &handle);
++  if (status != GRUB_EFI_SUCCESS)
++    {
++      grub_dprintf ("chain", "shim loader refused the image: 0x%lx\n", (unsigned long) status);
++      if (handle != NULL)
++	loader->unload_image (handle);
++      return 0;
++    }
++
++  loaded_image = grub_efi_get_loaded_image (handle);
++  if (loaded_image == NULL)
++    {
++      grub_dprintf ("chain", "shim loader image has no loaded image protocol\n");
++      loader->unload_image (handle);
++      return 0;
++    }
++  /* LoadImage from a memory buffer leaves no device handle. */
++  loaded_image->device_handle = load_context->dev_handle;
++  if (load_context->cmdline)
++    {
++      loaded_image->load_options = load_context->cmdline;
++      loaded_image->load_options_size = load_context->cmdline_len;
++    }
++
++  grub_dprintf ("chain", "starting image through the shim loader\n");
++  status = loader->start_image (handle, &exit_data_size, &exit_data);
++  if (status != GRUB_EFI_SUCCESS)
++    grub_error (GRUB_ERR_BAD_OS, "chainloaded image returned 0x%lx", (unsigned long) status);
++  if (exit_data)
++    grub_efi_free_pool (exit_data);
++  loader->unload_image (handle);
++  return 1;
++}
++
+ static grub_err_t
+ grub_secureboot_chainloader_boot (void *context)
+ {
+@@ -910,6 +1000,12 @@ grub_secureboot_chainloader_boot (void *context)
+ 
+   sb_context = (struct grub_secureboot_chainloader_context *) context;
+ 
++  if (shim_loader_boot (sb_context))
++    {
++      grub_loader_unset ();
++      return grub_errno;
++    }
++
+   rc = handle_image (sb_context);
+   if (rc == 0)
+     {
