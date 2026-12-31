@@ -2,7 +2,7 @@
 
 Name:           inputplumber
 Version:        0.77.7
-Release:        4%{?dist}
+Release:        5%{?dist}
 Summary:        InputPlumber is an open source input routing and control daemon for Linux. It can be used to combine any number of input devices (like gamepads, mice, and keyboards) and translate their input to a variety of virtual device formats.
 
 License:        GPLv3+
@@ -51,7 +51,16 @@ mkdir -p %{buildroot}/usr/share/polkit-1/rules.d
 
 install -D -m 755 %{_builddir}/InputPlumber/target/%{_arch}-unknown-linux-gnu/release/inputplumber %{buildroot}/usr/bin/inputplumber
 install -D -m 644 %{_builddir}/InputPlumber/rootfs/usr/share/dbus-1/system.d/org.shadowblip.InputPlumber.conf %{buildroot}/usr/share/dbus-1/system.d/org.shadowblip.InputPlumber.conf
-install -D -m 644 %{_builddir}/InputPlumber/rootfs/usr/share/dbus-1/system-services/* %{buildroot}/usr/share/dbus-1/system-services/
+# Upstream's system-services file is a placeholder (Name=com.github.guelfey.Demo,
+# Exec=/tmp/dbus-demo-server), which dbus-broker rejects at every boot. The
+# daemon is started by inputplumber.service (Type=dbus); point activation there.
+cat > %{buildroot}/usr/share/dbus-1/system-services/org.shadowblip.InputPlumber.service <<'EOF'
+[D-BUS Service]
+Name=org.shadowblip.InputPlumber
+Exec=/bin/false
+User=root
+SystemdService=inputplumber.service
+EOF
 install -D -m 644 %{_builddir}/InputPlumber/rootfs/usr/lib/systemd/system/* %{buildroot}/usr/lib/systemd/system/
 install -D -m 644 %{_builddir}/InputPlumber/rootfs/usr/lib/udev/hwdb.d/59-inputplumber.hwdb %{buildroot}/usr/lib/udev/hwdb.d/59-inputplumber.hwdb
 install -D -m 644 %{_builddir}/InputPlumber/rootfs/usr/lib/udev/hwdb.d/60-inputplumber-autostart.hwdb %{buildroot}/usr/lib/udev/hwdb.d/60-inputplumber-autostart.hwdb
