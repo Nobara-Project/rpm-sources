@@ -1,0 +1,105 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: GloriousEggroll <gloriouseggroll@gmail.com>
+Date: Wed, 30 Dec 2026 19:18:14 -0500
+Subject: [PATCH] Nobara: nvk: video by default on Ada
+
+Upstream has video off unless NVK_EXPERIMENTAL=video is set, which VA-API
+players and browsers can't be expected to have. Enable it by default on the
+generation it has been tested on; elsewhere the variable is still needed.
+NVK_DEBUG=no_video turns it off again.
+
+This is for the package only and not meant for upstream.
+
+Generated-by: LLM
+---
+ src/nouveau/vulkan/nvk_debug.h           |  3 +++
+ src/nouveau/vulkan/nvk_instance.c        |  1 +
+ src/nouveau/vulkan/nvk_physical_device.c |  2 +-
+ src/nouveau/vulkan/nvk_physical_device.h | 23 ++++++++++++++++++-----
+ 4 files changed, 23 insertions(+), 6 deletions(-)
+
+diff --git a/src/nouveau/vulkan/nvk_debug.h b/src/nouveau/vulkan/nvk_debug.h
+index bb1d00e5..61a4892b 100644
+--- a/src/nouveau/vulkan/nvk_debug.h
++++ b/src/nouveau/vulkan/nvk_debug.h
+@@ -45,6 +45,9 @@ enum nvk_debug {
+ 
+    /* Disable image compression */
+    NVK_DEBUG_NO_COMPRESSION = 1ull << 9,
++
++   /* Disable video, where it is enabled by default */
++   NVK_DEBUG_NO_VIDEO = 1ull << 10,
+ };
+ 
+ enum nvk_experimental {
+diff --git a/src/nouveau/vulkan/nvk_instance.c b/src/nouveau/vulkan/nvk_instance.c
+index ce217ce2..678328f0 100644
+--- a/src/nouveau/vulkan/nvk_instance.c
++++ b/src/nouveau/vulkan/nvk_instance.c
+@@ -93,6 +93,7 @@ nvk_init_debug_flags(struct nvk_instance *instance)
+       { "gart", NVK_DEBUG_FORCE_GART },
+       { "coherent", NVK_DEBUG_FORCE_COHERENT },
+       { "no_compression", NVK_DEBUG_NO_COMPRESSION },
++      { "no_video", NVK_DEBUG_NO_VIDEO },
+       { NULL, 0 },
+    };
+ 
+diff --git a/src/nouveau/vulkan/nvk_physical_device.c b/src/nouveau/vulkan/nvk_physical_device.c
+index c35de854..38e00e21 100644
+--- a/src/nouveau/vulkan/nvk_physical_device.c
++++ b/src/nouveau/vulkan/nvk_physical_device.c
+@@ -1587,7 +1587,7 @@ nvk_create_drm_physical_device(struct vk_instance *_instance,
+    if (!nvk_is_conformant(&nvkmd->dev_info))
+       vk_warn_non_conformant_implementation("NVK");
+ 
+-   if (instance->experimental_flags & NVK_EXPERIMENTAL_VIDEO)
++   if (nvk_video_wanted(instance, &nvkmd->dev_info))
+       nvkmd_pdev_probe_video(nvkmd);
+ 
+    struct nvk_physical_device *pdev =
+diff --git a/src/nouveau/vulkan/nvk_physical_device.h b/src/nouveau/vulkan/nvk_physical_device.h
+index 88528582..3b3c4473 100644
+--- a/src/nouveau/vulkan/nvk_physical_device.h
++++ b/src/nouveau/vulkan/nvk_physical_device.h
+@@ -83,15 +83,28 @@ nvk_physical_device_instance(const struct nvk_physical_device *pdev)
+    return (struct nvk_instance *)pdev->vk.instance;
+ }
+ 
+-/* Whether video decode may be enabled at all: the hardware has NVDEC and the
+- * user opted in via NVK_EXPERIMENTAL=video.
++/* Whether video is wanted: always on the GPUs it has been tested on, with
++ * NVK_EXPERIMENTAL=video on all others, and never with NVK_DEBUG=no_video.
++ */
++static inline bool
++nvk_video_wanted(const struct nvk_instance *instance,
++                 const struct nv_device_info *info)
++{
++   if (instance->debug_flags & NVK_DEBUG_NO_VIDEO)
++      return false;
++
++   return info->cls_eng3d == 0xC997 /* ADA_A */ ||
++          (instance->experimental_flags & NVK_EXPERIMENTAL_VIDEO);
++}
++
++/* Whether video decode may be enabled at all: it is wanted and the hardware
++ * has NVDEC.
+  */
+ static inline bool
+ nvk_video_available(const struct nvk_instance *instance,
+                     const struct nv_device_info *info)
+ {
+-   return (instance->experimental_flags & NVK_EXPERIMENTAL_VIDEO) &&
+-          info->has_video;
++   return nvk_video_wanted(instance, info) && info->has_video;
+ }
+ 
+ /* Whether H.264 video decode is enabled: video is available and the codec is
+@@ -160,7 +173,7 @@ static inline bool
+ nvk_video_encode_enabled(const struct nvk_instance *instance,
+                          const struct nv_device_info *info)
+ {
+-   return (instance->experimental_flags & NVK_EXPERIMENTAL_VIDEO) &&
++   return nvk_video_wanted(instance, info) &&
+           info->has_video_encode && VIDEO_CODEC_H264ENC;
+ }
+ 

@@ -74,7 +74,7 @@
 Name:           mesa
 Summary:        Mesa graphics libraries
 Version:        26.3.3
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        MIT AND BSD-3-Clause AND SGI-B-2.0
 URL:            http://www.mesa3d.org
 
@@ -123,6 +123,16 @@ Patch33:        https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47376.
 # on Xe2 (mesa#17452, rpm-sources#717)
 Patch34:        jay-avoid-lowering-helper-predication-in-more-cases.patch
 Patch35:        jay-check-tdr-before-the-null-render-target-write.patch
+
+# Local: VA-API on NVIDIA GPUs, by Zink on NVK's Vulkan Video.
+# Decode of H.264, H.265, VP9 and AV1: backports of merged Zink and NVK
+# commits, and soka's patches (!45200) ported to them
+Patch40:        nvk-zink-video-decode.patch
+# Encode of H.264, which needs a kernel with NVENC channels in nouveau
+Patch41:        nvk-zink-video-encode.patch
+# Upstream has video off without NVK_EXPERIMENTAL=video. On by default for the
+# GPUs it has been tested on
+Patch42:        nvk-video-by-default.patch
 
 BuildRequires:  meson >= 1.3.0
 BuildRequires:  gcc
@@ -700,6 +710,9 @@ ln -s libGLX_mesa.so.0 %{buildroot}%{_libdir}/libGLX_system.so.0
 %{_libdir}/dri/d3d12_drv_video.so
 %endif
 %{_libdir}/dri/virtio_gpu_drv_video.so
+%if 0%{?with_vulkan_hw}
+%{_libdir}/dri/zink_drv_video.so
+%endif
 %endif
 
 %if 0%{?with_d3d12}
@@ -771,6 +784,12 @@ ln -s libGLX_mesa.so.0 %{buildroot}%{_libdir}/libGLX_system.so.0
 %endif
 
 %changelog
+* Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 26.3.3-3
+- VA-API on NVIDIA GPUs with nouveau, by Zink on NVK's Vulkan Video: decode of
+  H.264, H.265, VP9 and AV1, processing, and encode of H.264 (needs a kernel
+  with NVENC channels in nouveau). On by default for RTX 40 (Ada) only, others
+  need NVK_EXPERIMENTAL=video
+
 * Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 26.3.3-2
 - Update to 26.3.3
 - Backport two Jay fixes from mesa!47850 for GPU hangs on Intel Xe2 in
