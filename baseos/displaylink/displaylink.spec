@@ -4,7 +4,7 @@
 %global _daemon_series %(echo %{_daemon_version} | cut -d. -f1-2)
 %global _daemon_published 2026-06
 %{!?_version:%global _version 1.15.1}
-%{!?_release:%global _release 2}
+%{!?_release:%global _release 3}
 
 # Disable RPATH since DisplayLinkManager contains this.
 # Fedora 35 enforces this check and will stop rpmbuild from
@@ -41,6 +41,9 @@ Source6:  95-displaylink.preset
 Source7:  %{name}.logrotate
 Source8:  displaylink-udev-extractor.sh
 Source9:  evdi.conf
+# evdi's own fixes for Linux 7.4, both newer than 1.15.1 (DisplayLink/evdi
+# 67dfbede and 51748043). Same patch as in nobara-signed-kmods
+Patch0:   evdi-linux-7.4.patch
 
 BuildRequires:  gcc-c++
 BuildRequires:  libdrm-devel
@@ -89,6 +92,7 @@ mkdir -p evdi-%{version}
 
 %setup -q -T -D -a 0
 cd evdi-%{version}
+%patch -P0 -p1
 
 sed -i 's/\r//' README.md
 
@@ -256,6 +260,9 @@ fi
 %systemd_postun_with_restart displaylink-driver.service
 
 %changelog
+* Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> 1.15.1-3
+- evdi: build on Linux 7.4, with upstream's fixes
+
 * Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> 1.15.1-2
 - DKMS and starting the service can no longer fail the scriptlets. A failed
   %%post failed the whole update (for example on an Easy Anti-Cheat kernel,
