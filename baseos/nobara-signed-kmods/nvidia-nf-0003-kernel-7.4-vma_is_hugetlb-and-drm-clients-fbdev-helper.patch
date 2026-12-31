@@ -9,12 +9,26 @@ Backported from 620.85.02:
   VM_SPECIAL in uvm_hmm_must_use_sysmem(), which nvidia-uvm can no longer use.
 - drm_fb_helper.h moved to drm/clients/drm_fbdev_helper.h: add the header
   presence test and use it in nvidia-drm and the fbdev conftests.
+- arm64 shares headers with s390 and needs -DARM64_S390_COMMON=1 for them:
+  without it every conftest failed on aarch64.
 ---
 diff --git a/kernel-open/conftest.sh b/kernel-open/conftest.sh
-index fcb7876..abc9be6 100755
+index fcb7876..2a149ee 100755
 --- a/kernel-open/conftest.sh
 +++ b/kernel-open/conftest.sh
-@@ -561,6 +561,23 @@ compile_test() {
+@@ -158,6 +158,11 @@ build_cflags() {
+         MACH_CFLAGS="$MACH_CFLAGS -D__LINUX_ARM_ARCH__=7"
+     fi
+ 
++    # Add this flag for including shared ARM64 and S390 headers
++    if [ "$ARCH" = "arm64" ]; then
++        MACH_CFLAGS="$MACH_CFLAGS -DARM64_S390_COMMON=1"
++    fi
++
+     # Add the mach-default includes (only found on x86/older kernels)
+     MACH_CFLAGS="$MACH_CFLAGS -I$SOURCE_HEADERS/asm-$KERNEL_ARCH/mach-default"
+     MACH_CFLAGS="$MACH_CFLAGS -I$SOURCE_ARCH_HEADERS/asm/mach-default"
+@@ -561,6 +566,23 @@ compile_test() {
              compile_check_conftest "$CODE" "NV_SYSFS_SLAB_UNLINK_PRESENT" "" "functions"
          ;;
  
@@ -38,7 +52,7 @@ index fcb7876..abc9be6 100755
          list_is_first)
              #
              # Determine if the list_is_first() function is present.
-@@ -4450,7 +4467,11 @@ compile_test() {
+@@ -4450,7 +4472,11 @@ compile_test() {
              # in v6.11.
              #
              CODE="
@@ -50,7 +64,7 @@ index fcb7876..abc9be6 100755
              #if defined(NV_DRM_DRM_FBDEV_GENERIC_H_PRESENT)
              #include <drm/drm_fbdev_generic.h>
              #endif
-@@ -4470,7 +4491,11 @@ compile_test() {
+@@ -4470,7 +4496,11 @@ compile_test() {
              # 1000634477d8 ("drm/fbdev-ttm:Convert to client-setup") in v6.13.
              #
              CODE="
@@ -62,7 +76,7 @@ index fcb7876..abc9be6 100755
              #if defined(NV_DRM_DRM_FBDEV_TTM_H_PRESENT)
              #include <drm/drm_fbdev_ttm.h>
              #endif
-@@ -4492,7 +4517,11 @@ compile_test() {
+@@ -4492,7 +4522,11 @@ compile_test() {
              # in linux-next b86711c6d6e2.
              #
              CODE="

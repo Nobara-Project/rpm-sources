@@ -100,7 +100,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        34%{?dist}
+Release:        35%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -394,6 +394,9 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> - 1-35
+- nvidia-nf: build on Linux 7.4 on aarch64, too
+
 * Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> - 1-34
 - evdi: build on Linux 7.4, with upstream's fixes
 

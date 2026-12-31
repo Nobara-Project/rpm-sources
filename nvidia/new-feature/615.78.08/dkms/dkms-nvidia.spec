@@ -4,7 +4,7 @@
 
 Name:           dkms-%{dkms_name}
 Version:        615.78.08
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        NVIDIA display driver kernel module
 Epoch:          3
 License:        NVIDIA License
@@ -106,6 +106,10 @@ dkms remove -m %{dkms_name} -v %{version} --all --rpm_safe_upgrade --directive p
 %{_usrsrc}/%{dkms_name}-%{version}
 
 %changelog
+* Thu Dec 31 2026 Nobara Project <contact@nobaraproject.org> - 3:615.78.08-3
+- Build on Linux 7.4 on aarch64: pass -DARM64_S390_COMMON=1 to the conftests,
+  as 620.85.02 does.
+
 * Thu Dec 31 2026 Nobara Project <contact@nobaraproject.org> - 3:615.78.08-2
 - Build on Linux 7.4: backport the vma_is_hugetlb() and
   drm/clients/drm_fbdev_helper.h compatibility from 620.85.02.
