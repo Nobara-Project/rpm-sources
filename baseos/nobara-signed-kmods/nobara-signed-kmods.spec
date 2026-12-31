@@ -100,7 +100,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        33%{?dist}
+Release:        34%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -156,6 +156,10 @@ Patch800:       linuwu-sense-state-file-errors.patch
 # disconnect, which deadlocked when the board was unplugged while the system
 # started to suspend (same patch as baseos/dkms-system76-io)
 Patch900:       system76-io-pm-notifier-deadlock.patch
+# evdi's own fixes for Linux 7.4, both newer than 1.15.1 (DisplayLink/evdi
+# 67dfbede and 51748043): drm_fb_helper.h moved, and .reset became
+# .atomic_create_state. Older kernels keep the existing code
+Patch1000:      evdi-linux-7.4.patch
 
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
@@ -314,6 +318,7 @@ apply r8125 %{P:600}
 apply msi-ec %{P:700}
 apply linuwu-sense %{P:800}
 apply system76-io %{P:900}
+apply evdi %{P:1000}
 # kernel-devel of the kernels not installed by BuildRequires (see there)
 mkdir -p kdevel-rpms kdevel
 for kver in %{kernels}; do
@@ -389,6 +394,9 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> - 1-34
+- evdi: build on Linux 7.4, with upstream's fixes
+
 * Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> - 1-33
 - Build for kernel-eac 7.4.0-203 and 6.18.71-200
 
