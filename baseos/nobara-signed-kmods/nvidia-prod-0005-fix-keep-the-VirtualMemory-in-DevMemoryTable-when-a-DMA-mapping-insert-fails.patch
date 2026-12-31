@@ -1,0 +1,42 @@
+From 4e49e2a954817b8a76e1a9cc866f260ea0f93351 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Bruno=20Magalh=C3=A3es?= <brunom@tuta.io>
+Date: Thu, 12 Nov 2026 11:17:29 -0300
+Subject: [PATCH] fix: keep the VirtualMemory in DevMemoryTable when a DMA
+ mapping insert fails
+
+---
+ src/nvidia/src/kernel/rmapi/mapping_list.c | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/nvidia/src/kernel/rmapi/mapping_list.c b/src/nvidia/src/kernel/rmapi/mapping_list.c
+index 5ff66eb6d8..615aaa8ad0 100644
+--- a/src/nvidia/src/kernel/rmapi/mapping_list.c
++++ b/src/nvidia/src/kernel/rmapi/mapping_list.c
+@@ -175,6 +175,7 @@ intermapRegisterDmaMapping
+     NV_STATUS             rmStatus = NV_OK;
+     PNODE                 pNode;
+     NvU64 alignment = 0;
++    NvBool                bDevMemoryTableNodeInserted = NV_FALSE;
+ 
+     //
+     // OS46_FLAGS_DMA_UNICAST_REUSE_ALLOC asked for one more mapping of a VA that
+@@ -255,6 +256,7 @@ intermapRegisterDmaMapping
+         pVirtualMemory->devMemoryTableNode.Data = pVirtualMemory;
+ 
+         NV_ASSERT_OK_OR_RETURN(btreeInsert(&pVirtualMemory->devMemoryTableNode, &pDevice->DevMemoryTable));
++        bDevMemoryTableNodeInserted = NV_TRUE;
+     }
+ 
+     // register the 'dmaOffset' list itself
+@@ -265,7 +267,10 @@ intermapRegisterDmaMapping
+                   "Failed to insert new mapping node for range 0x%llX-0x%llX!\n",
+                   pNode->keyStart, pNode->keyEnd);
+         DBG_BREAKPOINT();
+-        btreeUnlink(&pVirtualMemory->devMemoryTableNode, &pDevice->DevMemoryTable);
++        if (bDevMemoryTableNodeInserted)
++        {
++            btreeUnlink(&pVirtualMemory->devMemoryTableNode, &pDevice->DevMemoryTable);
++        }
+         portMemFree(pNode);
+         return rmStatus;
+     }

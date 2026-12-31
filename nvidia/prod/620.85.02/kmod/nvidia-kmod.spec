@@ -8,7 +8,7 @@
 
 Name:           nvidia-kmod
 Version:        620.85.02
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        NVIDIA display driver kernel module
 Epoch:          3
 License:        NVIDIA License
@@ -22,6 +22,8 @@ Patch1:         0002-add-CEC-support-via-DP-to-HDMI-dongles.patch
 # Bigscreen Beyond fixes, from negativo17.
 Patch2:         0003-fix-dp-add-Bigscreen-Beyond-VR-headset-to-WAR-databa.patch
 Patch3:         0004-fix-dsc-use-VESA-DSC-1.1-RC-parameters-for-Bigscreen.patch
+# NVIDIA/open-gpu-kernel-modules#1542 (open upstream, carried by CachyOS)
+Patch4:         0005-fix-keep-the-VirtualMemory-in-DevMemoryTable-when-a-DMA-mapping-insert-fails.patch
 
 # The run file contains precompiled C++ code for the open modules:
 #   kernel-open/nvidia/nv-kernel.o_binary
@@ -75,6 +77,11 @@ done
 %{?akmod_install}
 
 %changelog
+* Thu Dec 31 2026 Nobara Project <contact@nobaraproject.org> - 3:620.85.02-2
+- Add NVIDIA/open-gpu-kernel-modules#1542: a failed DMA mapping insert no
+  longer unlinks a VirtualMemory it did not insert from DevMemoryTable, which
+  crashed in btreeUnlink or froze the desktop (rpm-sources#712).
+
 * Mon Dec 07 2026 Nobara Project <contact@nobaraproject.org> - 3:620.85.02-1
 - Update to 620.85.02.
 - Drop the Linux 7.3 PCI sysfs config patch, nv_get_pci_sysfs_config() was removed upstream.

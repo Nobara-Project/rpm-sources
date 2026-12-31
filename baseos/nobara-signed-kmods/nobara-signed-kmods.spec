@@ -99,7 +99,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        31%{?dist}
+Release:        32%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -128,6 +128,7 @@ Patch100:       nvidia-prod-0001-nvidia-control-tunneled-PCIe-speed-during-activ
 Patch101:       nvidia-prod-0002-add-CEC-support-via-DP-to-HDMI-dongles.patch
 Patch102:       nvidia-prod-0003-fix-dp-add-Bigscreen-Beyond-VR-headset-to-WAR-databa.patch
 Patch103:       nvidia-prod-0004-fix-dsc-use-VESA-DSC-1.1-RC-parameters-for-Bigscreen.patch
+Patch104:       nvidia-prod-0005-fix-keep-the-VirtualMemory-in-DevMemoryTable-when-a-DMA-mapping-insert-fails.patch
 
 # Same patches as nvidia/new-feature/<version>/kmod
 Patch200:       nvidia-nf-0001-nvidia-control-tunneled-PCIe-speed-during-active-epochs.patch
@@ -302,7 +303,7 @@ echo 'obj-m := linuwu_sense.o' > linuwu-sense/src/Kbuild
 echo 'obj-m := system76-io.o system76-thelio-io.o' > system76-io/Kbuild
 # The same options as rpm's %%patch, so the patches apply as in their own specs
 apply() { %{__patch} -p1 -s --fuzz=2 --no-backup-if-mismatch -f -d "$1" -i "$2"; }
-for p in %{P:100} %{P:101} %{P:102} %{P:103}; do apply nvidia-prod $p; done
+for p in %{P:100} %{P:101} %{P:102} %{P:103} %{P:104}; do apply nvidia-prod $p; done
 for p in %{P:200} %{P:201}; do apply nvidia-nf $p; done
 apply xone %{P:300}
 apply openrazer %{P:500}
@@ -386,6 +387,10 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> - 1-32
+- nvidia-prod: add NVIDIA/open-gpu-kernel-modules#1542, matching
+  nvidia/prod/620.85.02/kmod 3:620.85.02-2 (rpm-sources#712)
+
 * Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 1-31
 - xone: version 0.6.2 (fork a32c98b), matching baseos/xone 0.6.2-5, built with
   XONE_MTNET=1, as the fork now defaults to xone_dongle; kmod-xone-signed
