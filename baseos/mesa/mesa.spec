@@ -115,13 +115,14 @@ Patch31:        0001-ir3-avoid-isam-for-SSBO-loads-on-Adreno-X1-85.patch
 # Local: linux-dmabuf v6 no longer sends main_device. Accept surface feedback
 # with a sampling tranche instead, or EGL and Vulkan WSI ignore the feedback
 # and direct scanout breaks (regression with Mesa 26.3.1)
-Patch32:        wayland-dmabuf-v6-feedback-direct-scanout.patch
+Patch32:        https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47375.patch
+Patch33:        https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47376.patch
 
 # Upstream (mesa!47850, staging/26.3): the 26.3.3 backport "jay: Lower demote
 # to terminate unless the shader uses derivatives" hangs the GPU in ARC Raiders
 # on Xe2 (mesa#17452, rpm-sources#717)
-Patch33:        jay-avoid-lowering-helper-predication-in-more-cases.patch
-Patch34:        jay-check-tdr-before-the-null-render-target-write.patch
+Patch34:        jay-avoid-lowering-helper-predication-in-more-cases.patch
+Patch35:        jay-check-tdr-before-the-null-render-target-write.patch
 
 BuildRequires:  meson >= 1.3.0
 BuildRequires:  gcc
@@ -774,6 +775,10 @@ ln -s libGLX_mesa.so.0 %{buildroot}%{_libdir}/libGLX_system.so.0
 - Update to 26.3.3
 - Backport two Jay fixes from mesa!47850 for GPU hangs on Intel Xe2 in
   ARC Raiders (mesa#17452, rpm-sources#717)
+
+* Tue Dec 22 2026 LionHeartP <LionHeartP@proton.me> - 26.3.3-1
+- Update to 26.3.3
+- Replace direct scanout patch with MRs #47375 and #47376
 
 * Wed Dec 09 2026 LionHeartP <LionHeartP@proton.me> - 26.3.2-1
 - Update to 26.3.2

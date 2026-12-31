@@ -1,9 +1,9 @@
 %global _default_patch_fuzz 2
 
-%global commit d3d6efeef62d2dfa9fa5263e200ea30b698c01ad
+%global commit 6be795dce2b70b8ddaf82e656932b622b81d9ca7
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global build_timestamp %(date +"%Y%m%d")
-%global rel_build 5.git.%{build_timestamp}.%{shortcommit}%{?dist}
+%global rel_build 6.git.%{build_timestamp}.%{shortcommit}%{?dist}
 
 %ifnarch s390x
 %global with_hardware 1
@@ -119,7 +119,8 @@ Patch31:        0001-ir3-avoid-isam-for-SSBO-loads-on-Adreno-X1-85.patch
 # Local: linux-dmabuf v6 no longer sends main_device. Accept surface feedback
 # with a sampling tranche instead, or EGL and Vulkan WSI ignore the feedback
 # and direct scanout breaks (regression with Mesa 26.3.1)
-Patch32:        wayland-dmabuf-v6-feedback-direct-scanout.patch
+Patch32:        https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47375.patch
+Patch33:        https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47376.patch
 
 BuildRequires:  meson >= 1.3.0
 BuildRequires:  gcc
@@ -576,6 +577,10 @@ rm -Rf %{buildroot}%{_datadir}/drirc.d/00-radv-defaults.conf
 %endif
 
 %changelog
+* Tue Dec 22 2026 LionHeartP <LionHeartP@proton.me> - 27.0.0-6
+- Update to latest commit
+- Replace direct scanout patch with MRs #47375 and #47376
+
 * Wed Dec 09 2026 LionHeartP <LionHeartP@proton.me> - 27.0.0-5
 - Update to latest commit
 - Disable d3d12 as it's useless for us and the extra ICDs cause issues
