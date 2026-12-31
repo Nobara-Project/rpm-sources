@@ -1,6 +1,6 @@
 Name:          nobara-updater
 Version:       2.0.2
-Release:       31%{?dist}
+Release:       32%{?dist}
 License:       GPL-3.0-or-later
 Summary:       Nobara System Updater
 
@@ -112,6 +112,12 @@ done
 rm -rf %{buildroot}
 
 %changelog
+* Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-32
+- Startup confirmation does nothing during the offline update boot. When
+  another unit pulled multi-user.target into that boot, confirmation ran
+  during the installation, failed on the update lock, and its recovery
+  stopped the installation and rolled back (rpm-sources#711).
+
 * Wed Dec 30 2026 Nobara Project <support@nobaraproject.org> - 2.0.2-31
 - Put a stale full EFI grub.cfg back to Fedora's chainload stub (from
   nobara-core-packages#186 by jalsarraf0). grub2-mkconfig aimed at
