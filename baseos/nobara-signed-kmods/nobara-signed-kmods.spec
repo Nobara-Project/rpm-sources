@@ -33,11 +33,12 @@
 # so an installed kernel left with old modules blocks the driver update.
 %global kernels_mainline %{lua:
 local k = {"7.3.5-200", "7.3.6-200", "7.3.7-200", "7.3.7-201", "7.3.8-200",
-           "7.3.8-201", "7.3.9-200", "7.3.10-200", "7.4.0-202"}
+           "7.3.8-201", "7.3.9-200", "7.3.10-200", "7.4.0-202", "7.4.0-203"}
 for i, v in ipairs(k) do k[i] = v .. ".eac.nobara" .. rpm.expand("%{?dist}.%{_target_cpu}") end
 print(table.concat(k, " "))}
 %global kernels_lts %{lua:
-local k = {"6.18.60-202", "6.18.60-203", "6.18.60-204", "6.18.66-200", "6.18.66-201", "6.18.66-202"}
+local k = {"6.18.60-202", "6.18.60-203", "6.18.60-204", "6.18.66-200", "6.18.66-201", "6.18.66-202",
+           "6.18.71-200"}
 for i, v in ipairs(k) do k[i] = v .. ".lts.eac.nobara" .. rpm.expand("%{?dist}.%{_target_cpu}") end
 print(table.concat(k, " "))}
 %if "%{?copr_projectname}" == "linux-nobara-lts"
@@ -99,7 +100,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        32%{?dist}
+Release:        33%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -388,6 +389,9 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> - 1-33
+- Build for kernel-eac 7.4.0-203 and 6.18.71-200
+
 * Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> - 1-32
 - nvidia-prod: add NVIDIA/open-gpu-kernel-modules#1542, matching
   nvidia/prod/620.85.02/kmod 3:620.85.02-2 (rpm-sources#712)
