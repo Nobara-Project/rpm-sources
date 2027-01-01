@@ -6,7 +6,7 @@
 %global _sourcedir %(d="%{_sourcedir}"; [ -f "$d/genconfig.py" ] || d="$d/.."; cd "$d" && pwd)
 %global nobara_eac 1
 # Refuse to build from a kernel.spec this file wasn't generated from
-%global nobara_eac_base_sha256 4989aaf5c58cc23efc82836ff3bb81fd1f4901bae5741e48fc5475338a49c8fa
+%global nobara_eac_base_sha256 16c85a71520ce9886477cee6877fa6bda983d02aefe135b36d2be57ef7054ad6
 %if "%(f="%{_sourcedir}/kernel.spec"; [ -f "$f" ] && sha256sum "$f" | cut -c1-64 || echo %{nobara_eac_base_sha256})" != "%{nobara_eac_base_sha256}"
 %{error:../kernel.spec changed since kernel-eac.spec was generated: run ./update-eac-spec.sh}
 %endif
@@ -90,7 +90,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 200
+%define customver 201
 %endif
 
 Release:%{customver}.lts%{?eactag}.nobara%{?dist}
@@ -238,6 +238,11 @@ Patch42: hws-uhd-audio-copy-path.patch
 # as in mainline), for hardware video with NVK and VA-API. The driver version
 # stays at 1.4.0, so Mesa needs nvk-video-without-version.patch to use them
 Patch43: nouveau-video-channels.patch
+
+# mt76x2u: release the chip's semaphore when its firmware patch is already
+# loaded, as mt76x2e does. Without this, an Xbox wireless dongle crashes the
+# kernel at the third sleep if xone's modules aren't loaded. Not upstream
+Patch44: mt76x2u-release-semaphore.patch
 
 # aarch64 patches
 Patch20: 0001-arm64-mm-Handle-alignment-faults.patch
@@ -624,6 +629,7 @@ patch -p1 -i %{PATCH40}
 patch -p1 -i %{PATCH41}
 patch -p1 -i %{PATCH42}
 patch -p1 -i %{PATCH43}
+patch -p1 -i %{PATCH44}
 
 # Apply aarch64 patches
 %ifarch aarch64
@@ -1351,6 +1357,11 @@ fi
 %files
 
 %changelog
+* Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 6.18.71-201
+- mt76x2u: release the chip's semaphore when its firmware patch is already
+  loaded, which fixes a crash at the third sleep with an Xbox wireless dongle
+  while xone's modules aren't loaded
+
 * Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 6.18.71-200
 - Update to 6.18.71: CachyOS 6.18.70-1 with kernel.org's update from 6.18.70
   (Patch1), as CachyOS has not tagged 6.18.71
