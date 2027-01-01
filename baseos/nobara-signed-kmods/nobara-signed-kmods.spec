@@ -54,9 +54,9 @@ print(table.concat(k, " "))}
 %global nvidia_epoch          3
 %global xone_version          0.6.2
 # baseos/xone's release: its version follows upstream, only the release goes up
-%global xone_release          6
+%global xone_release          7
 # Same fork commit as baseos/xone (xone_mtnet: both USB dongles on MediaTek's firmware, wake on wireless)
-%global xone_commit           1892bdf4be9c359ef20b013af941cbfcf8d03e1b
+%global xone_commit           accdff0fcfc1cb901afe77c602716adaeda4de0f
 %global openrazer_version     3.12.5
 # Terra's dkms-/akmod-hid-tmff2, -hid-fanatecff and -new-lg4ff
 %global tmff2_commit          d890a93105a0aa52028ac49282fa1b579e12566e
@@ -100,7 +100,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        35%{?dist}
+Release:        36%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -394,6 +394,11 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> - 1-36
+- xone: fork accdff0, matching baseos/xone 0.6.2-7: fixes headset audio cutting
+  out and controllers disconnecting with xone_mtnet; kmod-xone-signed requires
+  xone >= 0.6.2-7
+
 * Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> - 1-35
 - nvidia-nf: build on Linux 7.4 on aarch64, too
 

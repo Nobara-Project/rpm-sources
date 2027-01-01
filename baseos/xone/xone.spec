@@ -1,12 +1,12 @@
 %global _default_patch_fuzz 2
 %global debug_package %{nil}
 # Follow upstream's version, and only raise the release for changes to the fork
-%global rel 6
+%global rel 7
 # DKMS never rebuilds a version it already has, so its version has the release too
 %global dkms_version %{version}-%{rel}
 %global dkms_source_dir %{_usrsrc}/%{name}-%{dkms_version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit 1892bdf4be9c359ef20b013af941cbfcf8d03e1b
+%global commit accdff0fcfc1cb901afe77c602716adaeda4de0f
 
 Name:     xone
 Version:  0.6.2
@@ -121,8 +121,17 @@ dkms remove -m %{name} -v %{dkms_version} --all --rpm_safe_upgrade || :
 %{_libexecdir}/xone-mtnet-setup
 
 %changelog
+* Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2-7
+- xone_mtnet: fix headset audio cutting out and controllers disconnecting,
+  mainly with older ones (model 1698): turn on the amplifiers in Microsoft's
+  dongles, answer each wake-up of the controller with one packet, and send
+  packets again that it doesn't acknowledge
+- Send headset audio at the rate the headset asks for, also with xone_dongle
+- xone_mtnet: keep the headset when a controller loses the link for a moment,
+  and no longer log a kernel warning at every wake-up
+
 * Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2-6
-- xone_mtnet: send headset audio at an even pace, which fixes pops
+- xone_mtnet: send headset audio at a more even pace
 - Merge upstream master: authentication fixes for headsets and controllers that
   didn't finish connecting, and a channel parameter for xone_dongle
 
