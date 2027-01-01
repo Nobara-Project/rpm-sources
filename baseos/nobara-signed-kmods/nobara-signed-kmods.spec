@@ -54,9 +54,9 @@ print(table.concat(k, " "))}
 %global nvidia_epoch          3
 %global xone_version          0.6.2
 # baseos/xone's release: its version follows upstream, only the release goes up
-%global xone_release          8
+%global xone_release          9
 # Same fork commit as baseos/xone (xone_mtnet: both USB dongles on MediaTek's firmware, wake on wireless)
-%global xone_commit           e7c4505b85f98dcc347384a8b092d3fb5318bea3
+%global xone_commit           04912ba080c2728120ef05133b53a74b15e6634d
 %global openrazer_version     3.12.5
 # Terra's dkms-/akmod-hid-tmff2, -hid-fanatecff and -new-lg4ff
 %global tmff2_commit          d890a93105a0aa52028ac49282fa1b579e12566e
@@ -100,7 +100,7 @@ modules_for() {
 
 Name:           nobara-signed-kmods
 Version:        1
-Release:        37%{?dist}
+Release:        38%{?dist}
 Summary:        Nobara-signed kernel modules for the Easy Anti-Cheat kernel
 License:        GPL-2.0-only AND GPL-2.0-or-later AND MIT AND CDDL-1.0 AND NVIDIA License
 URL:            https://nobaraproject.org
@@ -394,6 +394,11 @@ done
 find %{buildroot}/lib/modules -name '*.ko' -exec strip --strip-debug {} +
 
 %changelog
+* Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> - 1-38
+- xone: fork 04912ba, matching baseos/xone 0.6.2-9: works around a kernel crash
+  when waking up with a dongle that xone_mtnet doesn't run on; kmod-xone-signed
+  requires xone >= 0.6.2-9
+
 * Thu Dec 31 2026 Nobara Project <support@nobaraproject.org> - 1-37
 - xone: fork e7c4505, matching baseos/xone 0.6.2-8: fixes the dongle not coming
   back if the system sleeps again right after waking up; kmod-xone-signed

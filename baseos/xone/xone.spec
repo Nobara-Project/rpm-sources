@@ -1,12 +1,12 @@
 %global _default_patch_fuzz 2
 %global debug_package %{nil}
 # Follow upstream's version, and only raise the release for changes to the fork
-%global rel 8
+%global rel 9
 # DKMS never rebuilds a version it already has, so its version has the release too
 %global dkms_version %{version}-%{rel}
 %global dkms_source_dir %{_usrsrc}/%{name}-%{dkms_version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit e7c4505b85f98dcc347384a8b092d3fb5318bea3
+%global commit 04912ba080c2728120ef05133b53a74b15e6634d
 
 Name:     xone
 Version:  0.6.2
@@ -121,6 +121,14 @@ dkms remove -m %{name} -v %{dkms_version} --all --rpm_safe_upgrade || :
 %{_libexecdir}/xone-mtnet-setup
 
 %changelog
+* Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2-9
+- xone_mtnet: work around a bug in mt76x2u that crashed the kernel the third
+  time the system woke up with a dongle that xone_mtnet didn't run on. If
+  xone_mtnet can't be loaded, the setup script takes the dongle off mt76x2u:
+  replug it once the module loads
+- xone_mtnet: finish connecting and disconnecting controllers before the system
+  goes to sleep
+
 * Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2-8
 - xone_mtnet: fix the dongle not coming back if the system went to sleep again
   while it was still being set up after the last wake-up
