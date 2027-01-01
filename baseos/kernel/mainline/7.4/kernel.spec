@@ -74,7 +74,7 @@ Version: %{_basekver}.%{_stablekver}
 %if 0%{?_is_rc}
 %define customver 0.%{_rcver}
 %else
-%define customver 203
+%define customver 204
 %endif
 
 Release:%{customver}%{?eactag}.nobara%{?dist}
@@ -173,6 +173,11 @@ Patch12: hws-uhd-audio-copy-path.patch
 # VA-API. Not upstream: Mesa's nvk-zink-video-encode.patch uses the same number
 # (NOUVEAU_FIFO_ENGINE_NVENC, 0x400), so change both together
 Patch13: nouveau-nvenc-channels.patch
+
+# mt76x2u: release the chip's semaphore when its firmware patch is already
+# loaded, as mt76x2e does. Without this, an Xbox wireless dongle crashes the
+# kernel at the third sleep if xone's modules aren't loaded. Not upstream
+Patch14: mt76x2u-release-semaphore.patch
 
 # aarch64 patches
 Patch21: 0001-arm64-mm-Handle-alignment-faults.patch
@@ -535,6 +540,7 @@ patch -p1 -i %{PATCH10}
 patch -p1 -i %{PATCH11}
 patch -p1 -i %{PATCH12}
 patch -p1 -i %{PATCH13}
+patch -p1 -i %{PATCH14}
 
 # Apply aarch64 patches
 %ifarch aarch64
@@ -1274,6 +1280,11 @@ fi
 %files
 
 %changelog
+* Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 7.4.0-204
+- mt76x2u: release the chip's semaphore when its firmware patch is already
+  loaded, which fixes a crash at the third sleep with an Xbox wireless dongle
+  while xone's modules aren't loaded
+
 * Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 7.4.0-203
 - nouveau: allow allocating NVENC channels, for hardware video encoding with
   NVK and VA-API (mesa 26.3.3-3)
