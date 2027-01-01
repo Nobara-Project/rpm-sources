@@ -1,12 +1,12 @@
 %global _default_patch_fuzz 2
 %global debug_package %{nil}
 # Follow upstream's version, and only raise the release for changes to the fork
-%global rel 7
+%global rel 8
 # DKMS never rebuilds a version it already has, so its version has the release too
 %global dkms_version %{version}-%{rel}
 %global dkms_source_dir %{_usrsrc}/%{name}-%{dkms_version}
 # Nobara's fork: xone_mtnet runs the old and new dongles on MediaTek's firmware, with wake on wireless
-%global commit accdff0fcfc1cb901afe77c602716adaeda4de0f
+%global commit e7c4505b85f98dcc347384a8b092d3fb5318bea3
 
 Name:     xone
 Version:  0.6.2
@@ -121,6 +121,13 @@ dkms remove -m %{name} -v %{dkms_version} --all --rpm_safe_upgrade || :
 %{_libexecdir}/xone-mtnet-setup
 
 %changelog
+* Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2-8
+- xone_mtnet: fix the dongle not coming back if the system went to sleep again
+  while it was still being set up after the last wake-up
+- xone_mtnet: try again if the beacon can't be started, don't send beacons where
+  the country doesn't allow it, tell controllers when the interface goes down,
+  and undo everything if the amplifier can't be turned on
+
 * Thu Dec 31 2026 GloriousEggroll <gloriouseggroll@gmail.com> - 0.6.2-7
 - xone_mtnet: fix headset audio cutting out and controllers disconnecting,
   mainly with older ones (model 1698): turn on the amplifiers in Microsoft's
