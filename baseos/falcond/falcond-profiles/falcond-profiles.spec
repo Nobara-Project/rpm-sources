@@ -1,7 +1,7 @@
 %global debug_package %{nil}
 Name:           falcond-profiles
 Version:        1.0
-Release:        %autorelease -b12
+Release:        %autorelease -b13
 Summary:        Advanced Linux Gaming Performance Daemon
 
 License:        MIT
